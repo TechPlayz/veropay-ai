@@ -15,7 +15,7 @@ export function AuthProvider({ children }) {
     }
     me()
       .then((res) => setUser(res.data))
-      .catch(() => localStorage.removeItem("token"))
+      .catch(() => setUser(null))
       .finally(() => setLoading(false));
   }, []);
 

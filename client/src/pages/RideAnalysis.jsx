@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import {
   AlertTriangle,
@@ -12,7 +12,6 @@ import {
   Clock3,
   MapPin,
   MessageSquareText,
-  Save,
   ShieldAlert,
   Sparkles,
   TrendingDown,
@@ -20,31 +19,48 @@ import {
 } from "lucide-react";
 
 import Layout from "../components/layout/Layout";
+import { getRideAnalysis } from "../api/analysis";
+import { apiErrorMessage } from "../api/client";
 
 function RideAnalysis() {
   const [showComplaint, setShowComplaint] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  const { id } = useParams();
+  const [result, setResult] = useState(null);
+
+  useEffect(() => {
+    if (!id) return;
+    const controller = new AbortController();
+    getRideAnalysis(id, controller.signal).then(({ data }) => {
+      if (!controller.signal.aborted) setResult({ id, ride: data });
+    }).catch((err) => {
+      if (!controller.signal.aborted) setResult({ id, error: apiErrorMessage(err) });
+    });
+    return () => controller.abort();
+  }, [id]);
+
+  const ride = result?.id === id ? result?.ride : null;
+  if (!ride) {
+    return (
+      <Layout>
+        <p role="status">{id ? (result?.id === id && result?.error) || "Loading analysis…" : "Analyze a ride to see its results."}</p>
+        <Link to="/add-ride" className="text-green-400">Back to ride entry</Link>
+      </Layout>
+    );
+  }
+
+  const shortfall = Math.max(0, ride.expected_fare - ride.offered_fare);
+  const formatMoney = (value) => `₹${value.toFixed(2)}`;
   const complaintText = `Subject: Request for Review of Ride Payment
 
-Dear Zomato Support,
+Hello ${ride.platform} Support,
 
-I am requesting a review of the payment for a recent delivery completed through your platform.
+Could you review the payout for this ride? I recorded ${formatMoney(ride.offered_fare)} for ${ride.distance_km} km and ${ride.duration_minutes} minutes.
 
-Ride details:
-• Distance: 11.2 km
-• Duration: 38 minutes
-• Payment received: ₹142
+VeroPay estimated fair compensation at ${formatMoney(ride.expected_fare)}. Please confirm how the platform calculated the payout and whether any adjustment applies.
 
-Based on the distance and time required to complete this delivery, the payout appears lower than expected. My effective compensation was approximately ₹12.68 per kilometre.
-
-An independent analysis estimated fair compensation for a ride of this distance and duration at approximately ₹186, indicating a potential difference of ₹44.
-
-I kindly request that the payment calculation for this delivery be reviewed and that any discrepancy be corrected.
-
-Thank you for your assistance.
-
-Regards,
+Thank you,
 Delivery Partner`;
 
   const copyComplaint = async () => {
@@ -111,22 +127,20 @@ Delivery Partner`;
               <div>
                 <div className="flex items-center gap-3 mb-3">
                   <span className="text-red-400 text-sm font-semibold">
-                    POSSIBLE UNDERPAYMENT
+                    {shortfall > 0 ? "BELOW FAIR-FARE ESTIMATE" : "MEETS FAIR-FARE ESTIMATE"}
                   </span>
 
                   <span className="bg-red-500/10 text-red-400 text-xs px-2.5 py-1 rounded-full">
-                    AI DETECTED
+                    ESTIMATE
                   </span>
                 </div>
 
                 <h2 className="text-3xl font-bold">
-                  You may have lost ₹44
+                  {shortfall > 0 ? `Estimated gap of ${formatMoney(shortfall)}` : "No estimated fare gap"}
                 </h2>
 
                 <p className="text-gray-400 mt-3 max-w-2xl leading-7">
-                  This ride paid approximately 23.7% below VeroPay's
-                  estimated fair compensation based on its distance,
-                  duration and payout.
+                  Estimate based on the submitted ride details and Version 1 cost assumptions.
                 </p>
               </div>
             </div>
@@ -137,7 +151,7 @@ Delivery Partner`;
               </p>
 
               <p className="text-4xl font-bold text-yellow-400 mt-2">
-                76
+                {ride.fairness_score}
               </p>
 
               <p className="text-gray-500 text-sm">
@@ -154,15 +168,15 @@ Delivery Partner`;
           <div className="bg-[#131C2E] border border-white/5 rounded-2xl p-6">
             <div className="flex items-center gap-2 text-gray-400 text-sm">
               <IndianRupee size={17} />
-              Actual payout
+              Entered fare
             </div>
 
             <p className="text-3xl font-bold mt-4">
-              ₹142
+              {formatMoney(ride.offered_fare)}
             </p>
 
             <p className="text-gray-500 text-sm mt-2">
-              Amount received
+              Fare provided for analysis
             </p>
           </div>
 
@@ -176,7 +190,7 @@ Delivery Partner`;
             </div>
 
             <p className="text-3xl font-bold text-green-400 mt-4">
-              ₹186
+              {formatMoney(ride.expected_fare)}
             </p>
 
             <p className="text-gray-500 text-sm mt-2">
@@ -194,11 +208,11 @@ Delivery Partner`;
             </div>
 
             <p className="text-3xl font-bold text-red-400 mt-4">
-              -₹44
+              {formatMoney(shortfall)}
             </p>
 
             <p className="text-gray-500 text-sm mt-2">
-              Potential lost earnings
+              Estimate below fair fare
             </p>
           </div>
 
@@ -219,7 +233,7 @@ Delivery Partner`;
               </p>
 
               <p className="font-semibold mt-2">
-                Zomato
+                {ride.platform}
               </p>
             </div>
 
@@ -230,7 +244,7 @@ Delivery Partner`;
               </div>
 
               <p className="font-semibold mt-2">
-                11.2 km
+                {ride.distance_km} km
               </p>
             </div>
 
@@ -241,7 +255,7 @@ Delivery Partner`;
               </div>
 
               <p className="font-semibold mt-2">
-                38 minutes
+                {ride.duration_minutes} minutes
               </p>
             </div>
 
@@ -251,7 +265,7 @@ Delivery Partner`;
               </p>
 
               <p className="font-semibold mt-2">
-                ₹12.68/km
+                {formatMoney(ride.offered_fare / ride.distance_km)}/km
               </p>
             </div>
 
@@ -274,27 +288,17 @@ Delivery Partner`;
               <div className="flex items-center gap-3 mb-3">
 
                 <h2 className="text-xl font-bold">
-                  VeroPay AI explains
+                  How VeroPay scored this ride
                 </h2>
 
                 <span className="bg-green-500/10 text-green-400 text-xs px-2 py-1 rounded-full">
-                  AI
+                  Version 1
                 </span>
 
               </div>
 
               <p className="text-gray-300 leading-8">
-                Your payout appears lower than expected for a ride of
-                this distance and duration. You earned approximately
-                ₹12.68 per kilometre, while VeroPay estimates that fair
-                compensation for this ride would be around ₹16.60 per
-                kilometre.
-              </p>
-
-              <p className="text-gray-400 leading-8 mt-4">
-                The longer ride duration also reduced your effective
-                hourly earnings. Based on these factors, we estimate
-                that you may have been underpaid by approximately ₹44.
+                {ride.ai_explanation}
               </p>
             </div>
 
@@ -317,10 +321,7 @@ Delivery Partner`;
               </p>
 
               <p className="text-gray-300 mt-2 leading-7">
-                Keep a record of this ride and consider raising a
-                payment review request with the platform. VeroPay can
-                generate a professional complaint using your ride
-                details.
+                {ride.recommendation}
               </p>
             </div>
 
@@ -331,6 +332,7 @@ Delivery Partner`;
         <div className="grid md:grid-cols-3 gap-4 pb-10">
 
           <button
+            disabled={shortfall === 0}
             onClick={() => setShowComplaint(true)}
             className="
               bg-green-500
@@ -349,7 +351,7 @@ Delivery Partner`;
             "
           >
             <MessageSquareText size={19} />
-            Generate Complaint
+            Draft Payment Review
           </button>
 
           <Link
@@ -374,7 +376,8 @@ Delivery Partner`;
             Ask VeroPay AI
           </Link>
 
-          <button
+          <Link
+            to="/add-ride"
             className="
               bg-[#131C2E]
               hover:bg-[#19253A]
@@ -392,9 +395,8 @@ Delivery Partner`;
               cursor-pointer
             "
           >
-            <Save size={19} />
-            Save Analysis
-          </button>
+            Analyze Another Ride
+          </Link>
 
         </div>
 
@@ -470,7 +472,7 @@ Delivery Partner`;
 
                   <div>
                     <p className="text-green-400 text-sm font-semibold">
-                      AI GENERATED
+                      PAYMENT REVIEW DRAFT
                     </p>
 
                     <h2 className="text-2xl font-bold mt-1">

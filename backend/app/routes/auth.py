@@ -1,98 +1,45 @@
-from pathlib import Path
-from typing import Optional
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 
-from app.models.user import AuthResponse, LoginRequest, UserResponse, VehicleInfo
-from app.services import auth_service, user_service, vehicle_service
-
+from app.limits import limit_request
+from app.models.user import AuthResponse, LoginRequest, RegisterRequest, UserResponse
+from app.services import auth_service, user_service
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
-ALLOWED_RC_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg"}
-ALLOWED_RC_CONTENT_TYPES = {"application/pdf", "image/png", "image/jpeg"}
-MAX_RC_SIZE_BYTES = 10 * 1024 * 1024
+
+@router.post("/onboarding")
+def start_onboarding(request: Request):
+    limit_request(request, "onboarding", 10, 600)
+    return {"access_token": auth_service.create_onboarding_token(),
+            "expires_in": auth_service.ONBOARDING_SECONDS}
 
 
-@router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
-async def register(
-    name: str = Form(...),
-    email: str = Form(...),
-    phone: str = Form(...),
-    password: str = Form(...),
-    rc: UploadFile = File(...),
-    vehicle_make: Optional[str] = Form(None),
-    vehicle_model: Optional[str] = Form(None),
-    vehicle_year: Optional[int] = Form(None),
-    fuel_type: Optional[str] = Form(None),
-    mileage: Optional[float] = Form(None),
-):
-    file_bytes = await _validate_rc_upload(rc)
-    # RC bytes are processed in memory and never written to disk
-    extracted_vehicle = vehicle_service.extract_vehicle_info(file_bytes, rc.content_type)
-
+@router.post("/register", response_model=AuthResponse, status_code=201)
+def register(request: Request, submitted: RegisterRequest = Form()):
+    limit_request(request, "register", 6, 600)
     try:
         user = user_service.create_user(
-            name=name,
-            email=email,
-            phone=phone,
-            password=password,
-            vehicle_make=vehicle_make,
-            vehicle_model=vehicle_model,
-            vehicle_year=vehicle_year,
-            fuel_type=fuel_type,
-            mileage=mileage,
+            **submitted.model_dump(exclude={"password"}),
+            password_hash=auth_service.password_hash(submitted.password),
         )
-    except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
-
-    return {
-        "access_token": auth_service.create_access_token(user["id"]),
-        "user": user,
-        "extracted_vehicle": VehicleInfo(**extracted_vehicle),
-    }
+    except ValueError:
+        raise HTTPException(409, "Email or phone already exists.") from None
+    return {"access_token": auth_service.create_access_token(user["id"]), "user": user}
 
 
 @router.post("/login", response_model=AuthResponse)
-def login(credentials: LoginRequest):
-    user = auth_service.authenticate_user(credentials.email, credentials.password)
-    if user is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    return {
-        "access_token": auth_service.create_access_token(user["id"]),
-        "user": user,
-        "extracted_vehicle": None,
-    }
+def login(request: Request, credentials: LoginRequest):
+    limit_request(request, "login", 12, 300)
+    user = user_service.get_user_by_email(credentials.email)
+    if not user or not user.get("password_hash") or not auth_service.verify_password(
+        credentials.password, user["password_hash"]
+    ):
+        raise HTTPException(401, "Invalid email or password.",
+                            headers={"WWW-Authenticate": "Bearer"})
+    return {"access_token": auth_service.create_access_token(user["id"]), "user": user}
 
 
 @router.get("/me", response_model=UserResponse)
 def me(current_user: dict = Depends(auth_service.get_current_user)):
     return current_user
-
-
-async def _validate_rc_upload(rc: UploadFile) -> bytes:
-    extension = Path(rc.filename or "").suffix.lower()
-    if extension not in ALLOWED_RC_EXTENSIONS:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="RC file must be a PDF, PNG, JPG, or JPEG.",
-        )
-    if rc.content_type and rc.content_type not in ALLOWED_RC_CONTENT_TYPES:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="RC file must be a PDF, PNG, JPG, or JPEG.",
-        )
-
-    file_bytes = await rc.read()
-    if not file_bytes:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="RC file is empty.")
-    if len(file_bytes) > MAX_RC_SIZE_BYTES:
-        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="RC file exceeds 10 MB.")
-    return file_bytes
-
-

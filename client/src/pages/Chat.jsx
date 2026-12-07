@@ -14,7 +14,11 @@ import {
 
 import Layout from "../components/layout/Layout";
 
-const API_URL = "http://127.0.0.1:8000";
+import { sendChat } from "../api/analysis";
+import { apiErrorMessage } from "../api/client";
+
+const MAX_MESSAGES = 12;
+const MAX_MESSAGE_LENGTH = 4000;
 
 
 const suggestions = [
@@ -41,67 +45,6 @@ const suggestions = [
 ];
 
 
-function getMockResponse(message) {
-  const text = message.toLowerCase();
-
-  if (
-    text.includes("underpaid") ||
-    text.includes("underpayment") ||
-    text.includes("last ride")
-  ) {
-    return `Your last ride appears to have been underpaid by approximately ₹44.
-
-You received ₹142 for an 11.2 km ride that took 38 minutes. Based on VeroPay's estimated fair compensation, a ride with those characteristics should have paid around ₹186.
-
-The biggest factor was your effective rate of ₹12.68/km, which was significantly below the estimated fair rate of ₹16.60/km.
-
-I'd recommend keeping a record of the ride and requesting a payment review from the platform.`;
-  }
-
-  if (
-    text.includes("tomorrow") ||
-    text.includes("earn more") ||
-    text.includes("when should")
-  ) {
-    return `Based on your recent earnings pattern, your strongest window is between 12 PM and 3 PM.
-
-Your lunch-hour rides currently generate the highest average earnings per hour. Earnings tend to decline after 9 PM, so extending your shift late into the evening may actually reduce your effective hourly rate.
-
-For tomorrow, I'd prioritize 12–3 PM and 6–8 PM.`;
-  }
-
-  if (
-    text.includes("week") ||
-    text.includes("summary") ||
-    text.includes("earnings")
-  ) {
-    return `You've earned approximately ₹6,840 this week across 94 rides.
-
-Your strongest day was Friday, and your highest-performing period was consistently between 12 PM and 3 PM.
-
-VeroPay detected 11 rides with possible pay discrepancies, representing approximately ₹620 in potential lost earnings.
-
-Your overall fairness score for the week is 89/100.`;
-  }
-
-  if (
-    text.includes("dispute") ||
-    text.includes("complaint") ||
-    text.includes("unfair payment")
-  ) {
-    return `I can help you prepare a payment review request.
-
-For the strongest complaint, include the ride date, platform, distance, duration, payout received and the reason you believe the compensation was unfair.
-
-For your last analyzed ride, VeroPay estimated a ₹44 discrepancy. You can reference the unusually low per-kilometre rate and the ride's 38-minute duration as supporting details.`;
-  }
-
-  return `I can help you understand your earnings, identify possible underpayments, analyze your working patterns and prepare payment disputes.
-
-Try asking me about a specific ride, your weekly performance, or when you should work to maximize your earnings.`;
-}
-
-
 function Chat() {
   const [messages, setMessages] = useState([
     {
@@ -114,7 +57,7 @@ function Chat() {
 
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
-  const [useWebSearch, setUseWebSearch] = useState(false);
+  const [sendError, setSendError] = useState("");
 
   const messagesEndRef = useRef(null);
 
@@ -133,6 +76,7 @@ function Chat() {
         : input.trim();
 
     if (!messageText || isTyping) return;
+    setSendError("");
 
 
     const userMessage = {
@@ -150,19 +94,14 @@ function Chat() {
 
 
     try {
-      const response = await fetch(`${API_URL}/api/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          messages: conversation.map(({ role, content }) => ({ role, content })),
-          use_web_search: useWebSearch,
-        }),
-      });
-
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.detail || "VeroPay AI could not answer right now.");
-      }
+      // Complete user/assistant turns, followed by the current user message.
+      const history = conversation.slice(1).filter((message) => !message.failed)
+        .slice(-(MAX_MESSAGES - 1))
+        .map(({ role, content }) => ({
+          role,
+          content: Array.from(content).slice(0, MAX_MESSAGE_LENGTH).join(""),
+        }));
+      const { data } = await sendChat(history);
 
       const aiMessage = {
         id: Date.now() + 1,
@@ -174,14 +113,10 @@ function Chat() {
         aiMessage,
       ]);
     } catch (error) {
-      setMessages((previous) => [
-        ...previous,
-        {
-          id: Date.now() + 1,
-          role: "assistant",
-          content: error.message,
-        },
-      ]);
+      setSendError(apiErrorMessage(error, "VeroPay AI could not answer right now."));
+      setMessages((previous) => previous.map((message) =>
+        message.id === userMessage.id ? { ...message, failed: true } : message
+      ));
     } finally {
       setIsTyping(false);
     }
@@ -206,6 +141,8 @@ function Chat() {
 
 
   const resetChat = () => {
+    if (isTyping) return;
+    setSendError("");
     setMessages([
       {
         id: Date.now(),
@@ -593,6 +530,7 @@ function Chat() {
             >
 
               <textarea
+                maxLength={MAX_MESSAGE_LENGTH}
                 value={input}
                 onChange={(event) =>
                   setInput(event.target.value)
@@ -642,15 +580,10 @@ function Chat() {
 
             </form>
 
-            <label className="mt-3 flex items-center justify-center gap-2 text-xs text-gray-500 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={useWebSearch}
-                onChange={(event) => setUseWebSearch(event.target.checked)}
-                className="accent-green-500"
-              />
-              Use web search for current information
-            </label>
+            {sendError && <p role="alert" className="mt-3 text-center text-sm text-red-400">{sendError}</p>}
+            <p className="text-center text-xs text-gray-500 mt-3">
+              Sending shares this conversation and recent ride estimates with Gemini when chat is enabled.
+            </p>
 
             <p className="text-center text-xs text-gray-600 mt-3">
               VeroPay AI can make mistakes. Verify important payment information.

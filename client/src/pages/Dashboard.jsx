@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Layout from "../components/layout/Layout";
 import StatCard from "../components/cards/StatCard";
 import { useAuth } from "../context/AuthContext";
+import { apiErrorMessage } from "../api/client";
 import { getDashboard } from "../api/dashboard";
 import { getJobs } from "../api/jobs";
 
@@ -36,7 +37,7 @@ function Dashboard() {
         setStats(dashRes.data);
         setJobs(jobsRes.data);
       })
-      .catch(() => setError("Failed to load dashboard data."))
+      .catch((err) => setError(apiErrorMessage(err, "Failed to load dashboard data.")))
       .finally(() => setLoading(false));
   }, []);
 

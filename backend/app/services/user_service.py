@@ -2,7 +2,6 @@ import sqlite3
 from typing import Optional
 
 from app.database import get_db
-from app.services.auth_service import hash_password
 
 
 def _clean_optional_text(value: Optional[str]) -> Optional[str]:
@@ -17,7 +16,7 @@ def create_user(
     name: str,
     email: str,
     phone: str,
-    password: str,
+    password_hash: str,
     vehicle_make: Optional[str] = None,
     vehicle_model: Optional[str] = None,
     vehicle_year: Optional[int] = None,
@@ -45,7 +44,7 @@ def create_user(
                 name.strip(),
                 email.strip().lower(),
                 phone.strip(),
-                hash_password(password),
+                password_hash,
                 _clean_optional_text(vehicle_make),
                 _clean_optional_text(vehicle_model),
                 vehicle_year,
@@ -61,10 +60,20 @@ def create_user(
         conn.close()
 
 
+def get_user_by_email(email: str) -> Optional[dict]:
+    conn = get_db()
+    try:
+        row = conn.execute("SELECT * FROM users WHERE lower(email) = ?", (email,)).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
 def get_user_by_id(user_id: int) -> Optional[dict]:
     conn = get_db()
     try:
-        row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+        row = conn.execute("SELECT id, name, email, phone, vehicle_make, vehicle_model, vehicle_year, "
+                           "fuel_type, mileage, created_at FROM users WHERE id = ?", (user_id,)).fetchone()
         return dict(row) if row else None
     finally:
         conn.close()

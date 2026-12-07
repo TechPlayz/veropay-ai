@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   MapPin,
@@ -11,7 +11,8 @@ import {
 } from "lucide-react";
 import Layout from "../components/layout/Layout";
 
-const API_URL = "http://127.0.0.1:8000";
+import { analyzeRide, lookupRoute } from "../api/analysis";
+import { apiErrorMessage } from "../api/client";
 
 const PLATFORMS = ["Swiggy", "Zomato", "Uber", "Rapido", "Blinkit", "Porter", "Other"];
 const TRAFFIC_LEVELS = ["Low", "Medium", "High", "Very High"];
@@ -22,7 +23,7 @@ const inputClass =
 
 function AddRide() {
   const navigate = useNavigate();
-  const vehicleInputRef = useRef(null);
+
 
   const [form, setForm] = useState({
     pickup: "",
@@ -33,7 +34,7 @@ function AddRide() {
     distance_km: "",
     duration_minutes: "",
     traffic_level: "Medium",
-    weather: "Sunny",
+    weather: "",
     fuel_price: "103",
     city: "",
   });
@@ -45,7 +46,13 @@ function AddRide() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+    const locationChanged = name === "pickup" || name === "dropoff";
+    if (locationChanged && routeInfo) setRouteInfo(null);
+    setForm((prev) => ({
+      ...prev,
+      ...(locationChanged && routeInfo ? { distance_km: "", duration_minutes: "", weather: "" } : {}),
+      [name]: value,
+    }));
   };
 
   const fetchRouteInfo = async () => {
@@ -56,23 +63,16 @@ function AddRide() {
     setError("");
     setRouteLoading(true);
     try {
-      const res = await fetch(`${API_URL}/api/route-info`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pickup: form.pickup, dropoff: form.dropoff }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Could not fetch route info.");
+      const { data } = await lookupRoute(form.pickup.trim(), form.dropoff.trim());
       setRouteInfo(data);
       setForm((prev) => ({
         ...prev,
         distance_km: String(data.distance_km),
         duration_minutes: String(data.duration_minutes),
-        weather: data.weather,
-        city: data.pickup_display.split(",").slice(-2).join(",").trim(),
+        weather: data.weather ?? "",
       }));
     } catch (err) {
-      setError(err.message);
+      setError(apiErrorMessage(err));
     } finally {
       setRouteLoading(false);
     }
@@ -83,26 +83,20 @@ function AddRide() {
     setError("");
     setSubmitting(true);
     try {
-      const res = await fetch(`${API_URL}/api/rides/analyze`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          vehicle_id: parseInt(form.vehicle_id),
-          platform: form.platform,
-          city: form.city || form.pickup,
-          offered_fare: parseFloat(form.offered_fare),
-          distance_km: parseFloat(form.distance_km),
-          duration_minutes: parseInt(form.duration_minutes),
-          traffic_level: form.traffic_level,
-          weather: form.weather,
-          fuel_price: parseFloat(form.fuel_price),
-        }),
+      const { data } = await analyzeRide({
+        vehicle_id: parseInt(form.vehicle_id),
+        platform: form.platform,
+        city: form.city.trim() || "Unspecified",
+        offered_fare: parseFloat(form.offered_fare),
+        distance_km: parseFloat(form.distance_km),
+        duration_minutes: parseInt(form.duration_minutes),
+        traffic_level: form.traffic_level,
+        weather: form.weather,
+        fuel_price: parseFloat(form.fuel_price),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Failed to analyze ride.");
-      navigate(`/ride-analysis/${data.id}`, { state: { ride: data } });
+      navigate(`/ride-analysis/${data.id}`);
     } catch (err) {
-      setError(err.message);
+      setError(apiErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -120,8 +114,7 @@ function AddRide() {
           </div>
           <h1 className="text-4xl font-bold">Analyze a ride</h1>
           <p className="text-gray-400 mt-3">
-            Enter pickup and drop locations — VeroPay will fetch the real road distance,
-            duration and live weather automatically.
+            Enter distance, duration and weather manually, or request route lookup below.
           </p>
         </div>
 
@@ -144,11 +137,11 @@ function AddRide() {
               <label className="block text-sm font-medium mb-2">Pickup location</label>
               <input
                 name="pickup"
+                disabled={routeLoading}
                 value={form.pickup}
                 onChange={handleChange}
                 placeholder="e.g. Koramangala, Bangalore"
                 className={inputClass}
-                required
               />
             </div>
 
@@ -156,11 +149,11 @@ function AddRide() {
               <label className="block text-sm font-medium mb-2">Drop location</label>
               <input
                 name="dropoff"
+                disabled={routeLoading}
                 value={form.dropoff}
                 onChange={handleChange}
                 placeholder="e.g. Indiranagar, Bangalore"
                 className={inputClass}
-                required
               />
             </div>
 
@@ -177,6 +170,8 @@ function AddRide() {
               )}
             </button>
 
+            <p className="text-sm text-gray-400">Route lookup shares both locations with OpenRouteService. Weather lookup, when enabled, shares approximate pickup coordinates with Open-Meteo.</p>
+
             {/* Route result pill */}
             {routeInfo && (
               <div className="grid grid-cols-3 gap-3 text-center text-sm">
@@ -192,7 +187,7 @@ function AddRide() {
                   <p className="text-gray-500 text-xs mb-1 flex items-center justify-center gap-1">
                     <CloudSun size={12} /> Weather
                   </p>
-                  <p className="font-bold text-green-400">{routeInfo.weather}</p>
+                  <p className="font-bold text-green-400">{routeInfo.weather ?? "Unavailable"}</p>
                 </div>
               </div>
             )}
@@ -201,6 +196,12 @@ function AddRide() {
           {/* Ride Details Card */}
           <div className="bg-[#131C2E] rounded-2xl p-7 border border-white/5 space-y-5">
             <h2 className="font-semibold text-lg">Ride details</h2>
+
+            <label className="block text-sm font-medium">
+              City (optional)
+              <input name="city" value={form.city} onChange={handleChange} minLength={2}
+                maxLength={100} placeholder="City name only" className={`${inputClass} mt-2`} />
+            </label>
 
             {/* Platform + Vehicle */}
             <div className="grid md:grid-cols-2 gap-5">
@@ -281,7 +282,8 @@ function AddRide() {
                   Weather
                   <span className="text-gray-500 font-normal ml-1">(auto-filled)</span>
                 </label>
-                <select name="weather" value={form.weather} onChange={handleChange} className={inputClass}>
+                <select name="weather" required value={form.weather} onChange={handleChange} className={inputClass}>
+                  <option value="" disabled>Select weather</option>
                   {WEATHER_OPTIONS.map((w) => <option key={w}>{w}</option>)}
                 </select>
               </div>
@@ -314,7 +316,7 @@ function AddRide() {
 
           <div className="flex items-center justify-center gap-2 text-gray-500 text-sm pb-6">
             <ShieldCheck size={15} />
-            <span>VeroPay uses real road distance and live weather for accurate fare analysis.</span>
+            <span>Your analysis uses the distance, duration and weather entered above.</span>
           </div>
 
         </form>

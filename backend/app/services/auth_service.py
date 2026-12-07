@@ -1,92 +1,82 @@
-import os
 from datetime import datetime, timedelta, timezone
-from typing import Optional
 
+import bcrypt
 import jwt
-from fastapi import Header, HTTPException, status
-from passlib.context import CryptContext
+from fastapi import Depends, Header, HTTPException
 
-from app.database import get_db
+from app.config import request_settings
+from app.services.user_service import get_user_by_id
 
-
-JWT_SECRET = os.getenv("VEROPAY_JWT_SECRET", "dev-only-veropay-secret-change-me")
 JWT_ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("VEROPAY_JWT_EXPIRE_MINUTES", "1440"))
-
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
-
-def hash_password(password: str) -> str:
-    return pwd_context.hash(password)
+ISSUER = "veropay"
+ONBOARDING_SECONDS = 300
 
 
-def verify_password(password: str, password_hash: str) -> bool:
-    return pwd_context.verify(password, password_hash)
+def password_hash(password: str) -> str:
+    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("ascii")
+
+
+def verify_password(password: str, stored_hash: str) -> bool:
+    try:
+        return bcrypt.checkpw(password.encode("utf-8"), stored_hash.encode("ascii"))
+    except (ValueError, UnicodeError):
+        return False
+
+
+def _unauthorized():
+    return HTTPException(401, "Invalid or expired authorization.",
+                         headers={"WWW-Authenticate": "Bearer"})
+
+
+def _sign(subject: str, purpose: str, lifetime: timedelta) -> str:
+    issued = datetime.now(timezone.utc)
+    return jwt.encode(
+        {"sub": subject, "iss": ISSUER, "aud": purpose, "iat": issued, "exp": issued + lifetime},
+        request_settings.get().jwt_secret,
+        algorithm=JWT_ALGORITHM,
+    )
 
 
 def create_access_token(user_id: int) -> str:
-    now = datetime.now(timezone.utc)
-    payload = {
-        "sub": str(user_id),
-        "iat": int(now.timestamp()),
-        "exp": int((now + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)).timestamp()),
-    }
-    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+    return _sign(str(user_id), "access", timedelta(minutes=request_settings.get().token_minutes))
 
 
-def decode_access_token(token: str) -> int:
+def create_onboarding_token() -> str:
+    return _sign("vehicle-prefill", "onboarding", timedelta(seconds=ONBOARDING_SECONDS))
+
+
+def _bearer(authorization: str | None = Header(default=None)) -> str:
+    parts = (authorization or "").split()
+    if len(parts) != 2 or parts[0].lower() != "bearer":
+        raise _unauthorized()
+    return parts[1]
+
+
+def _decode(token: str, purpose: str) -> str:
     try:
-        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-        return int(payload["sub"])
-    except (jwt.PyJWTError, KeyError, ValueError) as exc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired token.",
-            headers={"WWW-Authenticate": "Bearer"},
-        ) from exc
-
-
-def get_user_by_email(email: str) -> Optional[dict]:
-    conn = get_db()
-    try:
-        row = conn.execute("SELECT * FROM users WHERE lower(email) = lower(?)", (email,)).fetchone()
-        return dict(row) if row else None
-    finally:
-        conn.close()
-
-
-def get_user_by_id(user_id: int) -> Optional[dict]:
-    conn = get_db()
-    try:
-        row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
-        return dict(row) if row else None
-    finally:
-        conn.close()
-
-
-def authenticate_user(email: str, password: str) -> Optional[dict]:
-    user = get_user_by_email(email)
-    if not user or not user.get("password_hash"):
-        return None
-    if not verify_password(password, user["password_hash"]):
-        return None
-    return user
-
-
-def get_current_user(authorization: str = Header(default=None)) -> dict:
-    if not authorization or not authorization.lower().startswith("bearer "):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Missing bearer token.",
-            headers={"WWW-Authenticate": "Bearer"},
+        claims = jwt.decode(
+            token, request_settings.get().jwt_secret, algorithms=[JWT_ALGORITHM],
+            issuer=ISSUER, audience=purpose,
+            options={"require": ["sub", "iss", "aud", "iat", "exp"], "strict_aud": True},
         )
+        return claims["sub"]
+    except (jwt.PyJWTError, ValueError, TypeError, OverflowError):
+        raise _unauthorized() from None
 
-    token = authorization.split(" ", 1)[1].strip()
-    user = get_user_by_id(decode_access_token(token))
+
+def require_onboarding(token: str = Depends(_bearer)) -> None:
+    if _decode(token, "onboarding") != "vehicle-prefill":
+        raise _unauthorized()
+
+
+def get_current_user(token: str = Depends(_bearer)) -> dict:
+    subject = _decode(token, "access")
+    if not subject.isascii() or not subject.isdecimal() or len(subject) > 19:
+        raise _unauthorized()
+    user_id = int(subject)
+    if not 0 < user_id <= 2**63 - 1:
+        raise _unauthorized()
+    user = get_user_by_id(user_id)
     if user is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User not found.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise _unauthorized()
     return user

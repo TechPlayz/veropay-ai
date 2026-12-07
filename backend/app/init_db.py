@@ -1,4 +1,6 @@
 import sqlite3
+from contextlib import closing
+from pathlib import Path
 
 from app.database import get_db
 
@@ -49,8 +51,13 @@ _SEED_VEHICLES = [
 ]
 
 
-def init_db():
-    conn = get_db()
+def init_db(path: Path):
+    with closing(get_db(path)) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
+        _init_schema(conn)
+
+
+def _init_schema(conn):
     cursor = conn.cursor()
 
     cursor.execute(
@@ -125,6 +132,7 @@ def init_db():
         CREATE TABLE IF NOT EXISTS rides (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             platform TEXT NOT NULL,
+            user_id INTEGER REFERENCES users(id),
             city TEXT,
             offered_fare REAL NOT NULL,
             distance_km REAL NOT NULL,
@@ -144,6 +152,9 @@ def init_db():
         """
     )
 
+    _ensure_columns(cursor, "rides", {"user_id": "INTEGER REFERENCES users(id)"})
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_rides_owner_created ON rides(user_id, created_at, id)")
+
     # Seed reference vehicles if the table is empty
     if cursor.execute("SELECT COUNT(*) FROM vehicles").fetchone()[0] == 0:
         cursor.executemany(
@@ -152,10 +163,4 @@ def init_db():
             _SEED_VEHICLES,
         )
 
-    conn.commit()
-    conn.close()
 
-
-if __name__ == "__main__":
-    init_db()
-    print("Database initialized successfully!")

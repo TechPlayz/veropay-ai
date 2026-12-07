@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
-  Check,
   Eye,
   EyeOff,
   FileText,
@@ -16,6 +15,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { apiErrorMessage } from "../api/client";
 import { extractVehicleOcr } from "../api/ocr";
 
 function Signup() {
@@ -37,6 +37,7 @@ function Signup() {
 
   const [rcFile, setRcFile] = useState(null);
   const [ocrLoading, setOcrLoading] = useState(false);
+  const [ocrNotice, setOcrNotice] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
@@ -59,10 +60,13 @@ function Signup() {
     const file = e.target.files?.[0];
     if (!file) return;
     setRcFile(file);
+    setOcrNotice("");
     setOcrLoading(true);
     try {
       const res = await extractVehicleOcr(file);
       const data = res.data;
+      setOcrNotice(Object.values(data).some((value) => value != null)
+        ? "Review the extracted details before signing up." : "No vehicle fields found. Enter details manually.");
       setVehicle({
         vehicle_make: data.vehicle_make || "",
         vehicle_model: data.vehicle_model || "",
@@ -70,8 +74,8 @@ function Signup() {
         fuel_type: data.fuel_type || "",
         mileage: data.mileage ?? "",
       });
-    } catch {
-      // OCR failed silently — user can fill manually
+    } catch (err) {
+      setOcrNotice(apiErrorMessage(err, "Could not read the document. Enter details manually."));
     } finally {
       setOcrLoading(false);
     }
@@ -81,10 +85,6 @@ function Signup() {
     e.preventDefault();
     if (form.password !== form.confirmPassword) {
       setError("Passwords do not match.");
-      return;
-    }
-    if (!rcFile) {
-      setError("Please upload your vehicle RC.");
       return;
     }
 
@@ -97,7 +97,7 @@ function Signup() {
       data.append("email", form.email);
       data.append("phone", form.phone);
       data.append("password", form.password);
-      data.append("rc", rcFile);
+
       if (vehicle.vehicle_make) data.append("vehicle_make", vehicle.vehicle_make);
       if (vehicle.vehicle_model) data.append("vehicle_model", vehicle.vehicle_model);
       if (vehicle.vehicle_year) data.append("vehicle_year", vehicle.vehicle_year);
@@ -107,9 +107,7 @@ function Signup() {
       await register(data);
       navigate("/dashboard");
     } catch (err) {
-      setError(
-        err.response?.data?.detail || "Registration failed. Please try again."
-      );
+      setError(apiErrorMessage(err, "Registration failed. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -225,7 +223,7 @@ function Signup() {
                 <input
                   type={showPassword ? "text" : "password"} name="password"
                   value={form.password} onChange={handleChange}
-                  required minLength={6} placeholder="Create a password"
+                  required minLength={8} maxLength={72} placeholder="Create a password"
                   className="w-full bg-[#131C2E] border border-white/10 focus:border-green-500/50 rounded-xl pl-12 pr-12 py-4 outline-none transition placeholder:text-gray-600"
                 />
                 <button type="button" onClick={() => setShowPassword((p) => !p)}
@@ -243,7 +241,7 @@ function Signup() {
                 <input
                   type={showConfirmPassword ? "text" : "password"} name="confirmPassword"
                   value={form.confirmPassword} onChange={handleChange}
-                  required minLength={6} placeholder="Re-enter your password"
+                  required minLength={8} maxLength={72} placeholder="Re-enter your password"
                   className="w-full bg-[#131C2E] border border-white/10 focus:border-green-500/50 rounded-xl pl-12 pr-12 py-4 outline-none transition placeholder:text-gray-600"
                 />
                 <button type="button" onClick={() => setShowConfirmPassword((p) => !p)}
@@ -256,8 +254,8 @@ function Signup() {
             {/* RC UPLOAD */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="text-sm font-semibold">Vehicle RC</label>
-                <span className="text-xs text-gray-500">PDF, JPG or PNG</span>
+                <label className="text-sm font-semibold">Vehicle RC (optional)</label>
+                <span className="text-xs text-gray-500">PNG, JPG or WebP</span>
               </div>
 
               {!rcFile ? (
@@ -266,10 +264,10 @@ function Signup() {
                     <Upload size={20} className="text-green-400" />
                   </div>
                   <p className="font-semibold text-sm">Upload Registration Certificate</p>
-                  <p className="text-gray-500 text-xs mt-2">Click to select your vehicle RC</p>
+                  <p className="text-gray-500 text-xs mt-2">Prefill vehicle details using local OCR</p>
                   <input
-                    type="file" accept=".pdf,.png,.jpg,.jpeg"
-                    onChange={handleFileChange} className="hidden" required
+                    type="file" accept=".png,.jpg,.jpeg,.webp"
+                    onChange={handleFileChange} className="hidden"
                   />
                 </label>
               ) : (
@@ -287,12 +285,12 @@ function Signup() {
                         {ocrLoading ? (
                           <span className="text-gray-400">Extracting vehicle info…</span>
                         ) : (
-                          <><Check size={13} /> Ready to upload</>
+                          <span>Selected for local OCR</span>
                         )}
                       </div>
                     </div>
                   </div>
-                  <button type="button" onClick={() => setRcFile(null)}
+                  <button type="button" disabled={ocrLoading} onClick={() => { setRcFile(null); setOcrNotice(""); }}
                     className="text-gray-500 hover:text-red-400 transition cursor-pointer shrink-0">
                     <X size={19} />
                   </button>
@@ -300,8 +298,9 @@ function Signup() {
               )}
             </div>
 
-            {/* VEHICLE FIELDS — shown after OCR or always editable */}
-            {rcFile && (
+            {ocrNotice && <p role="status" className="text-sm text-gray-400">{ocrNotice}</p>}
+
+            {/* VEHICLE FIELDS */}
               <div className="bg-[#131C2E] border border-white/5 rounded-xl p-5 space-y-4">
                 <p className="text-sm font-semibold text-gray-300">
                   Vehicle details{" "}
@@ -346,7 +345,6 @@ function Signup() {
                   </div>
                 </div>
               </div>
-            )}
 
             {/* SUBMIT */}
             <button

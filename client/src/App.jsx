@@ -27,6 +27,7 @@ function AppRoutes() {
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="/add-ride" element={<ProtectedRoute><AddRide /></ProtectedRoute>} />
       <Route path="/analysis" element={<ProtectedRoute><RideAnalysis /></ProtectedRoute>} />
+      <Route path="/ride-analysis/:id" element={<ProtectedRoute><RideAnalysis /></ProtectedRoute>} />
       <Route path="/history" element={<ProtectedRoute><RideHistory /></ProtectedRoute>} />
       <Route path="/chat" element={<ProtectedRoute><Chat /></ProtectedRoute>} />
       <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />

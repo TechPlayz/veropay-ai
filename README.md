@@ -122,7 +122,7 @@ This reduces manual data entry and improves the accuracy of the fairness calcula
 
 ## 🌦️ Live Weather-Aware Analysis
 
-VeroPay integrates **Open-Meteo** weather data into ride analysis.
+When optional **Open-Meteo** lookup is enabled, VeroPay can fill in weather for a route. If lookup is unavailable or returns an unmapped condition, the worker selects weather manually.
 
 Weather conditions are converted into categories such as:
 
@@ -153,7 +153,7 @@ Workers can ask questions such as:
 
 > "Explain my underpayment."
 
-The assistant receives recent ride-analysis context so that its responses can be based on the worker's actual ride data rather than providing only generic answers.
+When Gemini is configured, the assistant receives the signed-in worker's recent ride estimates and the submitted chat history. Private chat has no web grounding.
 
 ---
 
@@ -161,7 +161,7 @@ The assistant receives recent ride-analysis context so that its responses can be
 
 VeroPay uses **EasyOCR** to extract information from screenshots.
 
-A worker can upload a screenshot from a gig platform and the OCR pipeline attempts to identify:
+An authenticated worker can upload a screenshot through the ride OCR API, which attempts to identify:
 
 - Fare
 - Distance
@@ -173,7 +173,7 @@ This reduces the amount of information workers need to enter manually.
 
 ## 🚗 Vehicle RC OCR
 
-During registration, users can upload their vehicle Registration Certificate.
+During signup, users can optionally scan an image of their vehicle Registration Certificate or enter vehicle information manually.
 
 VeroPay's OCR pipeline attempts to identify vehicle information such as:
 
@@ -182,9 +182,7 @@ VeroPay's OCR pipeline attempts to identify vehicle information such as:
 - Manufacturing year
 - Fuel type
 
-The system combines OCR processing with Gemini-based correction and normalization to reduce common OCR errors.
-
-VeroPay can also estimate vehicle mileage when appropriate, helping personalize operating-cost calculations for different workers and vehicles.
+Vehicle OCR runs locally when the models are provisioned. Workers review the extracted fields and enter mileage manually. Signup submits the reviewed fields without uploading the document again.
 
 ---
 
@@ -291,17 +289,11 @@ It helps explain:
 
 Recent ride-analysis data is supplied as context so responses can be personalized to the worker's activity.
 
-### 2. OCR Correction
+### 2. Local OCR
 
-OCR results from vehicle documents may contain spelling or formatting errors.
+EasyOCR attempts to prefill vehicle fields. Users can correct extraction errors before signing up.
 
-Gemini is used to normalize extracted vehicle information while being instructed not to invent missing data.
-
-### 3. Vehicle Mileage Assistance
-
-Vehicle information can be used to estimate reasonable mileage values, improving personalized ride-cost calculations.
-
-### 4. Explainable Fairness Analysis
+### 3. Explainable Fairness Analysis
 
 The fairness engine converts ride conditions into understandable metrics including expected fare, operating costs, profit, fairness percentage, and a final recommendation.
 
@@ -383,7 +375,7 @@ This makes the system both **explainable and intelligent**.
 - FastAPI
 - Uvicorn
 - Pydantic
-- SQLAlchemy / SQLite
+- SQLite using Python sqlite3
 
 ## AI / ML
 
@@ -490,7 +482,7 @@ veropay-ai/
 - [x] Weather-aware fairness calculation
 - [x] Vehicle-specific mileage calculations
 - [x] Vehicle RC OCR
-- [x] Gemini-assisted OCR correction
+- [x] Local vehicle OCR with manual review
 - [x] Personalized AI assistant using ride context
 - [x] Payment-review / complaint assistance
 - [x] User authentication
@@ -500,135 +492,42 @@ veropay-ai/
 
 ---
 
-# 🚀 How to Run This Project
+# Local setup and verification
 
-## 1. Clone the Repository
+Use **Python 3.12** for the backend. The checked-in NumPy and SciPy pins require at least Python 3.12, and Phase 1A used Python 3.12.4 for the available backend checks. Use **Node 20.19 or newer in the 20.x line, or Node 22.12 or newer**. These are the checked-in Vite, React plugin and Oxlint engine requirements. The build was checked with Node 20.20.2.
 
-```bash
-git clone YOUR_REPOSITORY_URL
-cd veropay-ai
+Prepare a repository-local Python virtual environment and install `backend/requirements.txt` from an approved wheel source. To run the tests, use `backend/requirements-test.txt`. In `client/`, use `npm ci` with the existing lockfile. For offline work, use already-installed workspace dependencies or a workspace-local wheel/package cache.
+
+## Backend configuration
+
+Export deployment settings to the server process. [backend/.env.example](backend/.env.example) lists the settings and placeholder values. The application uses process settings and performs no dotenv discovery.
+
+| Setting | Purpose |
+| --- | --- |
+| `VEROPAY_JWT_SECRET` | Required. Use deployment-specific, randomly generated signing material of at least 32 bytes. |
+| `VEROPAY_DATABASE_PATH` | Required. Select a SQLite file explicitly. Use a new workspace-local file for synthetic development. Startup initializes or upgrades the selected file. |
+| `VEROPAY_JWT_EXPIRE_MINUTES` | Access-token lifetime. Defaults to 60 minutes. |
+| `VEROPAY_CORS_ORIGINS` | Comma-separated trusted browser origins. Default is the local Vite origin. |
+| `VEROPAY_OCR_MODEL_DIR` | Optional path to pre-provisioned local EasyOCR models. Automatic downloads are disabled. |
+| `ORS_API_KEY`, `VEROPAY_WEATHER_ENABLED` | Optional routing and weather. Weather is off by default and requires route lookup. |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Optional private chat settings. Avoid attaching any live provider credentials to automated tests. |
+| `VEROPAY_PROVIDER_TIMEOUT_SECONDS`, `VEROPAY_UPLOAD_BYTES`, `VEROPAY_IMAGE_DIMENSION`, `VEROPAY_IMAGE_PIXELS` | Provider and image-processing bounds, with defaults in the template. |
+
+After setting the required variables, start the API from `backend/`.
+
+```sh
+python -m uvicorn app.main:create_app --factory --port 8000
 ```
 
----
+For existing installations, follow the migration notes before starting against an existing database. New installations can use a separate file. [Phase 1A migration notes](docs/PHASE_1A_REPORT.md#schema-and-existing-installations)
 
-## 2. Backend Setup
+## Frontend
 
-Navigate to the backend:
+From `client/`, use `npm run dev`. Relative API paths use the Vite proxy in development. For a production build, route `/api`, `/ocr` and `/jobs` to the API and serve the SPA entry point for frontend routes. A deployment may instead set a trusted `VITE_API_BASE_URL` at build time and add its frontend origin to the backend CORS allowlist. Serve the deployed site and API over HTTPS.
 
-```bash
-cd backend
-```
+## Tests
 
-Create a Python virtual environment:
-
-### Windows
-
-```bash
-python -m venv venv
-venv\Scripts\activate
-```
-
-### macOS / Linux
-
-```bash
-python3 -m venv venv
-source venv/bin/activate
-```
-
-Install dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
----
-
-## 3. Configure Environment Variables
-
-Copy the example environment file:
-
-### Windows
-
-```bash
-copy .env.example .env
-```
-
-### macOS / Linux
-
-```bash
-cp .env.example .env
-```
-
-Open `.env` and add your API keys:
-
-```env
-GEMINI_API_KEY=your_gemini_api_key_here
-GEMINI_MODEL=gemini-3.5-flash
-
-ORS_API_KEY=your_openrouteservice_api_key_here
-```
-
-**Never commit your real `.env` file or API keys to GitHub.**
-
----
-
-## 4. Start the Backend
-
-From the `backend` directory:
-
-```bash
-uvicorn app.main:app --reload
-```
-
-The backend will run on:
-
-```text
-http://127.0.0.1:8000
-```
-
----
-
-## 5. Frontend Setup
-
-Open another terminal and navigate to the frontend:
-
-```bash
-cd client
-```
-
-Install dependencies:
-
-```bash
-npm install
-```
-
-Start the Vite development server:
-
-```bash
-npm run dev
-```
-
-The frontend will normally run on:
-
-```text
-http://localhost:5173
-```
-
-Open it in your browser to use VeroPay.
-
----
-
-# 🔑 API Keys / Environment Variables
-
-VeroPay requires the following environment variables:
-
-| Variable | Purpose |
-|---|---|
-| `GEMINI_API_KEY` | Powers the VeroPay AI assistant and AI-assisted processing |
-| `GEMINI_MODEL` | Specifies the Gemini model used by the backend |
-| `ORS_API_KEY` | Enables geocoding and road-route calculations |
-
-The application also uses **Open-Meteo**, which does not require an API key.
+From `backend/`, run `python -B -m unittest discover -s tests -v`. Tests use temporary SQLite files inside `backend/tests/`, synthetic accounts and mocked providers. From `client/`, run `npm run lint` and `npm run build`. [Phase 1A test results](docs/TEST_RESULTS.md)
 
 ---
 
@@ -641,9 +540,9 @@ Add Vehicle / Scan RC
       ↓
 Enter Ride Details
       ↓
-Enter Pickup & Destination
+Enter Route Details or Request Optional Lookup
       ↓
-Route + Weather Information Retrieved
+Confirm Distance, Duration and Weather
       ↓
 VeroPay Fairness Engine
       ↓
@@ -651,9 +550,9 @@ Fairness Score + Expected Fare
       ↓
 Accept / Good Ride / Think / Reject
       ↓
-View Earnings Dashboard
+Review the Saved Ride Analysis
       ↓
-Ask VeroPay AI for Further Guidance
+Ask VeroPay AI for Guidance When Configured
 ```
 
 ---
@@ -684,14 +583,7 @@ Add screenshots of the working application here before final submission.
 
 # 🔒 Security & Privacy
 
-VeroPay follows basic security practices:
-
-- API keys are stored using environment variables.
-- `.env` should never be committed to GitHub.
-- `.env.example` contains only placeholder values.
-- Passwords are stored using password hashing rather than plain text.
-- Uploaded RC data is processed in memory by the registration flow instead of intentionally being permanently stored as the uploaded document.
-- Protected application pages require authentication.
+The API requires configured signing material and scopes ride and chat access to the current account. Signup can use optional local RC OCR or manual entry. See the endpoint, upload, session and provider rules in the [API access matrix](docs/API_ACCESS_MATRIX.md) and [privacy notes](PRIVACY.md).
 
 ---
 

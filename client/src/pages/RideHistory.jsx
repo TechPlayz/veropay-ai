@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import Layout from "../components/layout/Layout";
+import { apiErrorMessage } from "../api/client";
 import { getJobs, deleteJob } from "../api/jobs";
 
 function RideHistory() {
@@ -32,7 +33,7 @@ function RideHistory() {
     setLoading(true);
     getJobs()
       .then((res) => setJobs(res.data))
-      .catch(() => setError("Failed to load ride history."))
+      .catch((err) => setError(apiErrorMessage(err, "Failed to load ride history.")))
       .finally(() => setLoading(false));
   };
 
@@ -43,8 +44,8 @@ function RideHistory() {
     try {
       await deleteJob(id);
       setJobs((prev) => prev.filter((j) => j.id !== id));
-    } catch {
-      setError("Failed to delete ride.");
+    } catch (err) {
+      setError(apiErrorMessage(err, "Failed to delete ride."));
     } finally {
       setDeletingId(null);
     }

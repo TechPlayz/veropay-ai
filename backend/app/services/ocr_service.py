@@ -1,22 +1,42 @@
 import re
 from functools import lru_cache
+from pathlib import Path
 from typing import Dict, Optional
+
+from app.config import request_settings
 
 
 class OCRProcessingError(Exception):
     pass
 
 
+class OCRUnavailableError(Exception):
+    pass
+
+
 @lru_cache(maxsize=1)
-def _get_reader():
+def _open_reader(model_dir: Path):
     import easyocr
 
-    return easyocr.Reader(["en"], gpu=False)
+    return easyocr.Reader(
+        ["en"], gpu=False, download_enabled=False, verbose=False,
+        model_storage_directory=str(model_dir), user_network_directory=str(model_dir),
+    )
+
+
+def get_reader():
+    model_dir = request_settings.get().ocr_model_dir
+    if model_dir is None or not model_dir.is_dir():
+        raise OCRUnavailableError
+    try:
+        return _open_reader(model_dir)
+    except Exception:
+        raise OCRUnavailableError from None
 
 
 def extract_ride_values(image_bytes: bytes) -> Dict[str, Optional[float]]:
+    reader = get_reader()
     try:
-        reader = _get_reader()
         text_parts = reader.readtext(image_bytes, detail=0, paragraph=True)
     except Exception as exc:
         raise OCRProcessingError("Could not read text from the uploaded image.") from exc

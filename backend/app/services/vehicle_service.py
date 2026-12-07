@@ -1,7 +1,7 @@
 import re
 from typing import Dict, List, Optional, Tuple
 
-from app.services.gemini_service import correct_vehicle_details, estimate_vehicle_mileage
+from app.services.ocr_service import OCRProcessingError, get_reader
 
 
 MIN_OCR_CONFIDENCE = 0.45
@@ -90,23 +90,16 @@ def _same_line(a: dict, b: dict) -> bool:
     return (overlap / min_height) >= SAME_LINE_OVERLAP
 
 
-def _read_rc_detections(
-    file_bytes: bytes,
-    content_type: Optional[str],
-) -> Tuple[List[dict], float]:
+def _read_rc_detections(file_bytes: bytes) -> Tuple[List[dict], float]:
     """
     Run EasyOCR with detail=1 and return enriched, QR-filtered detections
-    plus the mean confidence.  Returns ([], 0.0) on any failure.
+    plus the mean confidence.
     """
-    if content_type == "application/pdf":
-        return [], 0.0
-
+    reader = get_reader()
     try:
-        import easyocr
-        reader = easyocr.Reader(["en"], gpu=False)
         raw = reader.readtext(file_bytes, detail=1, paragraph=False)
     except Exception:
-        return [], 0.0
+        raise OCRProcessingError from None
 
     detections: List[dict] = []
     confidences: List[float] = []
@@ -322,9 +315,8 @@ def _parse_year_from_text(text: str) -> Optional[int]:
 
 def extract_vehicle_info(
     file_bytes: bytes,
-    content_type: Optional[str],
 ) -> Dict[str, Optional[object]]:
-    detections, confidence = _read_rc_detections(file_bytes, content_type)
+    detections, confidence = _read_rc_detections(file_bytes)
     
 
     if confidence < MIN_OCR_CONFIDENCE or not detections:
@@ -335,33 +327,13 @@ def extract_vehicle_info(
     vehicle_year  = _extract_year_spatial(detections)
     fuel_type     = _extract_fuel_spatial(detections)
 
-    # --- Gemini correction layer ---
-    # Fixes OCR spelling mistakes and normalises values before mileage lookup.
-    corrected = correct_vehicle_details(vehicle_make, vehicle_model, vehicle_year, fuel_type)
-    vehicle_make  = corrected["vehicle_make"]
-    vehicle_model = corrected["vehicle_model"]
-    vehicle_year  = corrected["vehicle_year"]
-    fuel_type     = corrected["fuel_type"]
-
-    mileage = estimate_mileage(vehicle_make, vehicle_model, vehicle_year, fuel_type)
-
     return {
         "vehicle_make":  vehicle_make,
         "vehicle_model": vehicle_model,
         "vehicle_year":  vehicle_year,
         "fuel_type":     fuel_type,
-        "mileage":       mileage,
+        "mileage":       None,
     }
-
-
-def estimate_mileage(
-    vehicle_make: Optional[str],
-    vehicle_model: Optional[str],
-    vehicle_year: Optional[int],
-    fuel_type: Optional[str],
-) -> Optional[float]:
-    """Delegates to the centralised Gemini service."""
-    return estimate_vehicle_mileage(vehicle_make, vehicle_model, vehicle_year, fuel_type)
 
 
 # ---------------------------------------------------------------------------

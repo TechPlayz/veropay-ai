@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   Eye,
@@ -8,13 +8,16 @@ import {
   Mail,
   ShieldCheck,
 } from "lucide-react";
+import { apiErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
+  const [searchParams] = useSearchParams();
+  const [error, setError] = useState(() => searchParams.get("session") === "expired"
+    ? "Your session expired. Sign in again." : "");
   const [loading, setLoading] = useState(false);
 
   const { login } = useAuth();
@@ -28,9 +31,7 @@ function Login() {
       await login(email, password);
       navigate("/dashboard");
     } catch (err) {
-      setError(
-        err.response?.data?.detail || "Login failed. Please try again."
-      );
+      setError(apiErrorMessage(err, "Login failed. Please try again."));
     } finally {
       setLoading(false);
     }

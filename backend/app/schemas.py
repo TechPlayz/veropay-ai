@@ -20,7 +20,7 @@ class RideAnalyzeRequest(BaseModel):
     vehicle_id: int
     platform: str = Field(min_length=2, max_length=50)
     city: str = Field(min_length=2, max_length=100)
-    offered_fare: float = Field(gt=0)
+    offered_fare: float = Field(gt=0, allow_inf_nan=False)
     distance_km: float = Field(gt=0, le=1000)
     duration_minutes: int = Field(gt=0, le=1440)
     traffic_level: str
@@ -60,11 +60,7 @@ class RouteInfoRequest(BaseModel):
 class RouteInfoResponse(BaseModel):
     distance_km: float
     duration_minutes: int
-    weather: str
-    pickup_display: str
-    dropoff_display: str
-    pickup_lat: float
-    pickup_lon: float
+    weather: str | None
 
 
 class ChatMessage(BaseModel):
@@ -73,6 +69,8 @@ class ChatMessage(BaseModel):
 
 
 class ChatRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     messages: list[ChatMessage] = Field(min_length=1, max_length=12)
     use_web_search: bool = False
 
