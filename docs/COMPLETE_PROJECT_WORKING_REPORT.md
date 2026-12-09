@@ -130,7 +130,8 @@ flowchart TD
 | Optional scikit-learn 1.8.0 | `earnings_models.py` uses Isolation Forest/LinearRegression when importable; standard-library statistical fallbacks otherwise. |
 | requests 2.34.2, google-generativeai 0.8.6 | `location_service.py` and `gemini_service.py` are the configured provider adapters. |
 | unittest, httpx 0.28.1 and Oxlint 1.76.0 locked | TestClient Python tests and static frontend checks. |
-| Declared or inactive | Framer Motion occurs in unused `StatCard.jsx`. No active SQLAlchemy, OpenAI SDK or python-dotenv loading. The lockfile and manifests describe dependencies, not installed package verification. |
+| python-dotenv 1.2.2 | The normal backend factory loads the explicitly resolved `backend/.env` path before evaluating settings. |
+| Declared or inactive | Framer Motion occurs in unused `StatCard.jsx`. SQLAlchemy and the OpenAI SDK are inactive. The lockfile and manifests describe dependencies, not installed package verification. |
 
 **Startup.** `npm run dev` serves `client/index.html`, transforms modules and proxies `/api`, `/jobs` and `/ocr` to `127.0.0.1:8000`. The frontend port is Vite-default, documented as 5173. `main.jsx` mounts the app; `AuthProvider` restores session. Axios uses `VITE_API_BASE_URL` or relative `/`. A separately hosted production bundle needs SPA fallback plus a working API proxy/origin; Vite's development proxy does not configure production. The normal Uvicorn entry uses `app.main:create_app --factory` on loopback port 8000 as documented. The server does not open SQLite on module import. Lifespan calls `init_db` after factory settings validation. A startup SQLite failure gets a generic error. Model and OCR initialization is lazy. [Vite](../client/vite.config.js) · [Router](../client/src/App.jsx) · [Factory](../backend/app/main.py) · [Setup](../README.md#local-setup-and-verification)
 
@@ -142,7 +143,7 @@ flowchart TD
 | `VEROPAY_PROVIDER_TIMEOUT_SECONDS`, `VEROPAY_OCR_MODEL_DIR` | Default 8 seconds per provider call, range 1–15. Optional pre-provisioned OCR directory. |
 | `ORS_API_KEY`, `VEROPAY_WEATHER_ENABLED`, `GEMINI_API_KEY`, `GEMINI_MODEL` | Optional configured features. Weather defaults false. Gemini model default `gemini-2.0-flash` is declared, availability unverified. |
 
-The settings template is documentation only. The factory reads process settings or an explicitly supplied object; there is no backend dotenv discovery. [Settings](../backend/app/config.py)
+The settings template documents configuration names. On normal startup the factory loads `backend/.env` from a path relative to the source before evaluating process settings. Existing variables retain priority and no dotenv discovery is used. Explicit settings, including those supplied by the demo, skip that loading step. [Factory](../backend/app/main.py) · [Settings](../backend/app/config.py)
 
 ### 2.6 Startup sequence
 

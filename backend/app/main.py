@@ -1,7 +1,9 @@
 import os
 import sqlite3
 from contextlib import asynccontextmanager
+from pathlib import Path
 
+from dotenv import load_dotenv
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,6 +13,9 @@ from app.config import Settings, request_settings
 from app.init_db import init_db
 from app.limits import RateLimits
 from app.routes import auth, chat, dashboard, fairness, intelligence, jobs, ocr, rides, route_info
+
+
+BACKEND_ENV_PATH = Path(__file__).resolve().parents[1] / ".env"
 
 
 class RequestBoundary:
@@ -67,8 +72,11 @@ class RequestBoundary:
 
 
 def create_app(settings: Settings | None = None):
-    # No dotenv lookup and no database access on import.
-    configured = settings if settings is not None else Settings.from_env(os.environ)
+    if settings is None:
+        load_dotenv(dotenv_path=BACKEND_ENV_PATH, override=False)
+        configured = Settings.from_env(os.environ)
+    else:
+        configured = settings
     configured.validate()
 
     @asynccontextmanager

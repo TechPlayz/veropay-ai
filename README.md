@@ -58,7 +58,7 @@ Open `http://localhost:5173` and sign in as `demo@veropay.example` using the pas
 
 ### Run an empty local workspace
 
-Use the same frontend command. In the backend terminal, export the required environment settings and choose a **new** SQLite path. Runtime settings come from the process. [Settings template](backend/.env.example)
+Use the same frontend command and choose a **new** SQLite path. For normal startup, set the required values in the process environment or in `backend/.env`. The backend loads this exact file before evaluating settings, regardless of the working directory. Process variables take priority. The demo supplies its own settings and skips dotenv loading. [Settings template](backend/.env.example)
 
 ```powershell
 Set-Location backend

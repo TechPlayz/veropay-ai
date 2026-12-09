@@ -72,11 +72,38 @@ class APITests(unittest.TestCase):
 
     def test_default_startup_rejects_missing_secret_before_opening_db(self):
         unused = self.path.with_name("unused.sqlite")
-        with patch("app.main.os.environ", {"VEROPAY_DATABASE_PATH": str(unused)}):
+        with patch("app.main.BACKEND_ENV_PATH", self.path.with_name(".env")), patch(
+            "app.main.os.environ", {"VEROPAY_DATABASE_PATH": str(unused)}
+        ):
             with self.assertRaisesRegex(RuntimeError, "VEROPAY_JWT_SECRET"):
                 with TestClient(create_app()):
                     self.fail("Startup must reject missing signing configuration.")
         self.assertFalse(unused.exists())
+
+    def test_dotenv_loads_fictional_settings_without_overriding_process_values(self):
+        fixture = self.path.with_name(".env")
+        fixture.write_text(
+            "VEROPAY_DATABASE_PATH=dotenv-fixture.sqlite\n"
+            f"VEROPAY_JWT_SECRET={self.settings.jwt_secret}\n"
+            "VEROPAY_JWT_EXPIRE_MINUTES=30\n",
+            encoding="utf-8",
+        )
+        with patch("app.main.BACKEND_ENV_PATH", fixture), patch(
+            "app.main.os.environ", {"VEROPAY_JWT_EXPIRE_MINUTES": "90"}
+        ):
+            app = create_app()
+        self.assertEqual(app.state.settings.database_path, Path("dotenv-fixture.sqlite"))
+        self.assertEqual(app.state.settings.token_minutes, 90)
+
+    def test_explicit_settings_skip_dotenv_and_provider_environment(self):
+        with patch("app.main.load_dotenv") as loader, patch(
+            "app.main.os.environ",
+            {"GEMINI_API_KEY": "fictional", "ORS_API_KEY": "fictional", "VEROPAY_WEATHER_ENABLED": "true"},
+        ):
+            configured = create_app(self.settings).state.settings
+        loader.assert_not_called()
+        self.assertIs(configured, self.settings)
+        self.assertFalse(configured.gemini_key or configured.ors_key or configured.weather_enabled)
 
     def test_valid_and_invalid_login(self):
         self.register(1)
