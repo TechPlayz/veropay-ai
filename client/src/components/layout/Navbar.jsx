@@ -30,7 +30,7 @@ const groups = [
 function Wordmark() {
   return <Link to="/" className="wordmark">
     <span className="brand-icon" aria-hidden="true">V</span>
-    <span>VeroPay <span className="wordmark-version">AI</span></span>
+    <span>VeroPay <span className="wordmark-version">AI 2.0</span></span>
   </Link>;
 }
 

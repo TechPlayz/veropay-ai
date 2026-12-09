@@ -1,6 +1,6 @@
 # VeroPay AI privacy and data handling
 
-VeroPay AI was created by team RUNTIME ERRORS for SYNAPTRIX 2026. Use synthetic accounts, documents, conversations and rides during development and testing. [Original attribution](README.md#-team)
+Use synthetic accounts, documents, conversations and rides during development and testing. [Project credits](CREDITS.md)
 
 ## Implemented protections
 

@@ -335,6 +335,7 @@ table small { display: block; margin-top: .1rem; }
 .home-hero { margin-bottom: clamp(.95rem, 3vh, 1.6rem); }
 .home-intro { --glass-fill: #162430df; width: min(34rem, 100%); padding: clamp(1.1rem, 4vw, 2.35rem); }
 .home-hero h1 { max-width: 13ch; color: var(--ink); font-size: clamp(2.15rem, 4.1vw, 3.55rem); line-height: 1.03; letter-spacing: -.051em; font-weight: 660; margin-block: .5rem .7rem; }
+.home-intro .eyebrow { margin-bottom: .65rem; }
 .home-hero .action-row { margin-top: 1.05rem; }
 .eyebrow { color: var(--glacier); font-size: .76rem; font-weight: 660; letter-spacing: .05em; text-transform: uppercase; }
 .home-features { --glass-fill: #142431e8; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }

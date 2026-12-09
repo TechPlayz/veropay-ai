@@ -2,7 +2,7 @@
 
 ## Fairness
 
-Version 1 retains the hackathon's deterministic formula, which adds base fare, fuel, maintenance, time and fixed traffic/weather/platform adjustments. It caps the offered-to-benchmark score at 100% and uses the original recommendation thresholds.
+Version 1 retains the original deterministic formula, which adds base fare, fuel, maintenance, time and fixed traffic/weather/platform adjustments. It caps the offered-to-benchmark score at 100% and uses the original recommendation thresholds.
 
 Version 2 uses the current ride and editable operating assumptions.
 

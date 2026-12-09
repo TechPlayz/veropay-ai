@@ -1,6 +1,6 @@
-# VeroPay AI current architecture
+# VeroPay AI 2.0 — Phase 0 architecture snapshot
 
-VeroPay AI was submitted to SYNAPTRIX 2026, organized by BMSCE IEEE Computer Society × Protocol, by team RUNTIME ERRORS (AKSHAY KS, SHAMANTH S ULLOOR, and PRATHAM PRAVEEN PRABHU). [Original attribution](../README.md#-team)
+This document records the Phase 0 architecture. See the [complete working report](COMPLETE_PROJECT_WORKING_REPORT.md) for the current implementation and [credits](../CREDITS.md) for contributor attribution.
 
 This inventory describes the checked-out source. Line references point to the Phase 0 baseline. See [audit findings](PROJECT_AUDIT.md) for defects and runtime uncertainties.
 

@@ -1,17 +1,12 @@
 # VeroPay AI 2.0
 
-VeroPay helps gig workers compare ride offers with operating costs, record the pay they actually received, and review unusual payouts. The college demo uses a labelled, fictional dataset.
+**Intelligent Earnings Analysis and Fair Compensation Platform for Gig Workers**
 
-**Original submission for SYNAPTRIX 2026**  
-BMSCE IEEE Computer Society × Protocol
+VeroPay AI 2.0 helps gig workers compare offers with operating costs, track received payouts, and review unusual payments. The college demo uses a labelled fictional dataset.
 
-## 👥 Team
+The React and Vite workspace calls a FastAPI backend that stores owner-scoped analyses and jobs in SQLite. The backend computes fairness estimates, decision scores, dashboard indicators, and shift plans locally. Optional scikit-learn models and statistical baselines use fixed-seed synthetic data. Routing, weather and chat use optional configured providers. EasyOCR requires pre-provisioned local model files.
 
-**Team Name:** RUNTIME ERRORS
-
-- AKSHAY KS
-- SHAMANTH S ULLOOR
-- PRATHAM PRAVEEN PRABHU
+[Original contributors and project provenance](CREDITS.md)
 
 ## What you can demonstrate
 
@@ -81,4 +76,4 @@ The demo and normal backend use the same port, so run one at a time. The Vite pr
 
 From `backend/`, run `python -B -m unittest discover -s tests -v` using the workspace environment. From `client/`, run `npm run lint` and `npm run build`. Database tests use disposable files under `backend/tests/`.
 
-[Algorithms](docs/ALGORITHMS.md) · [Implementation status](docs/IMPLEMENTATION_STATUS.md) · [Privacy](PRIVACY.md) · [Test results](docs/TEST_RESULTS.md) · [Final implementation report](docs/FINAL_IMPLEMENTATION_REPORT.md)
+[Complete working report](docs/COMPLETE_PROJECT_WORKING_REPORT.md) · [Algorithms](docs/ALGORITHMS.md) · [Implementation status](docs/IMPLEMENTATION_STATUS.md) · [Privacy](PRIVACY.md) · [Test results](docs/TEST_RESULTS.md) · [Final implementation report](docs/FINAL_IMPLEMENTATION_REPORT.md)

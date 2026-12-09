@@ -1,6 +1,6 @@
 # VeroPay AI 2.0 academic innovation upgrade
 
-This upgrade keeps the existing React/FastAPI app, both fairness engines, SQLite schema and SYNAPTRIX 2026 attribution. It adds two navigation destinations and two in-page tools.
+This upgrade keeps the existing React/FastAPI app, both fairness engines, SQLite schema and [original project attribution](../CREDITS.md). It adds two navigation destinations and two in-page tools.
 
 - **Shift Planner** uses dynamic programming for 30-minute slots, a four-hour daily planning limit, a two-hour continuous-work limit and user-configured breaks. Its comparison schedule works for the same number of minutes.
 - **Ride Decision** shows four normalized criteria, effective weights, contributions, and a deterministic explanation on each owned ride.

@@ -1,6 +1,6 @@
 # VeroPay AI 2.0 Phase 0 repository audit
 
-Completed 7 December 2026 using static source inspection in the repository. The existing application and the SYNAPTRIX 2026 attribution for team RUNTIME ERRORS remain in the original README. [README.md:5–26](../README.md#L5)
+Completed 7 December 2026 using static source inspection in the repository. The audit describes the original application baseline. [Project credits](../CREDITS.md)
 
 **Evidence standard.** Confirmed findings follow directly from source. Predicted behavior is conditional on the corresponding path executing. The audit did not start the app, install dependencies, run migrations, download models, call providers, read environment values, or open databases. A code path that could disclose data is evidence of exposure risk, with actual disclosure and deployment configuration unverified.
 

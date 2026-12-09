@@ -14,8 +14,8 @@ export default function Home() {
   return <><Navbar /><main className="home public-content">
     <section className="home-hero">
       <div className="home-intro glass">
-        <p className="eyebrow">Gig earnings intelligence</p>
-        <h1>Know what each ride is worth.</h1>
+        <h1>VeroPay AI 2.0</h1>
+        <p className="eyebrow">Intelligent Earnings Analysis and Fair Compensation Platform for Gig Workers</p>
         <p>Compare an offer with the cost of doing the work. Record what you received and see where the numbers differ.</p>
         <div className="action-row">
           <ActionLink to={user ? "/dashboard" : "/signup"}>{user ? "Open dashboard" : "Create an account"} <ArrowRight size={17} aria-hidden="true" /></ActionLink>
@@ -27,6 +27,5 @@ export default function Home() {
       <Icon size={20} strokeWidth={1.65} aria-hidden="true" />
       <div><h2>{title}</h2><p>{description}</p></div>
     </section>)}</div>
-    <footer>Originally built for SYNAPTRIX 2026 by RUNTIME ERRORS · Akshay KS, Shamanth S Ulloor, Pratham Praveen Prabhu</footer>
   </main></>;
 }

@@ -1,6 +1,6 @@
 # VeroPay AI 2.0 implementation roadmap
 
-This is the proposed follow-on to Phase 0. Extend the existing React pages, FastAPI routers and deterministic engine in place. Keep the SYNAPTRIX 2026 attribution for team RUNTIME ERRORS. Decisions below are design proposals. [Original attribution](../README.md#-team) · [Current architecture](CURRENT_ARCHITECTURE.md) · [Audit findings](PROJECT_AUDIT.md)
+This is the proposed follow-on to Phase 0. Extend the existing React pages, FastAPI routers and deterministic engine in place. Decisions below are design proposals. [Original attribution](../CREDITS.md) · [Current architecture](CURRENT_ARCHITECTURE.md) · [Audit findings](PROJECT_AUDIT.md)
 
 ## Data model and compatibility
 
