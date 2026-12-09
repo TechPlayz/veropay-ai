@@ -2,7 +2,7 @@
 
 VeroPay AI was created by team RUNTIME ERRORS for SYNAPTRIX 2026. Use synthetic accounts, documents, conversations and rides during development and testing. [Original attribution](README.md#-team)
 
-## Implemented in Phase 1A
+## Implemented protections
 
 | Data | Handling |
 | --- | --- |
@@ -12,9 +12,12 @@ VeroPay AI was created by team RUNTIME ERRORS for SYNAPTRIX 2026. Use synthetic 
 | Ride screenshots and RC images | Authenticated ride OCR and token-gated RC prefill decode bounded images and process them with local EasyOCR when its models are provisioned. PNG, JPEG and single-frame WebP are supported. PDFs are rejected. OCR input is re-encoded without metadata. The application stores neither raw uploads nor full OCR transcripts. Multipart processing can spool transient uploads to temporary storage, and the framework closes the upload handles. [Upload validation](backend/app/routes/ocr.py) · [OCR initialization](backend/app/services/ocr_service.py) |
 | RC signup | An optional five-minute onboarding token authorizes local prefill. The registration form accepts editable vehicle fields without the file. Vehicle fields are never sent to Gemini by these workflows. OCR can select unrelated document text by mistake, so review fields before submitting. [Vehicle extraction](backend/app/services/vehicle_service.py) · [Signup](client/src/pages/Signup.jsx) |
 | Route and weather | If configured, OpenRouteService receives both locations and their coordinates to calculate the route. If separately enabled, Open-Meteo receives approximate pickup coordinates rounded to two decimals. The response contains distance, duration and nullable weather. Unavailable data remains unknown and users can enter all three values manually. [Routing adapter](backend/app/services/location_service.py) |
+| Completed jobs and payouts | A worker can record actual payout on an owned completed job. Dashboard and anomaly review use these local records. Unrecorded payouts remain unknown. Anomalies use saved expected and received values locally. |
 | Chat | The signed-in worker can send up to 12 messages of 4,000 characters each. When Gemini is configured, the provider receives these messages and up to five estimates for the current account, containing recognized platform labels and estimate figures. Chat sends no addresses, IDs or documents in retrieved context. Submitted free text may contain anything the sender chooses to include. Keep identifiers and documentary details out of chat. Web grounding is disabled. The current app does not persist messages server-side. [Chat route](backend/app/routes/chat.py) · [Gemini adapter](backend/app/services/gemini_service.py) |
 
 The backend reads runtime configuration from the process and performs no dotenv discovery. Input validation and provider errors use sanitized responses. Database files and deployment credentials require restricted access. Raw provider errors, addresses, bearer tokens and documents should stay out of deployment logs. [Configuration](backend/app/config.py) · [Request handling](backend/app/main.py) · [Setup](README.md#local-setup-and-verification)
+
+The simulation endpoint does not write financial records. Training and model evaluation use only generated fictional records, and never use user payouts for training. The demo creates a new database, calls no application provider and requires the normal password flow. Seeded accounts display a synthetic-data badge. No remote assets or telemetry were added. [Demo setup](README.md#launch-the-synthetic-demo)
 
 ## Planned protections and remaining limits
 

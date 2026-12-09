@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.services.fairness_v2 import OperatingInputs
+
 
 class VehicleResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -20,14 +22,15 @@ class RideAnalyzeRequest(BaseModel):
     vehicle_id: int
     platform: str = Field(min_length=2, max_length=50)
     city: str = Field(min_length=2, max_length=100)
-    offered_fare: float = Field(gt=0, allow_inf_nan=False)
+    offered_fare: float = Field(gt=0, le=100000, allow_inf_nan=False)
     distance_km: float = Field(gt=0, le=1000)
     duration_minutes: int = Field(gt=0, le=1440)
     traffic_level: str
     weather: str
     fuel_price: float = Field(gt=0, le=1000)
-    mileage: float | None = Field(default=None, gt=0, le=500)
+    mileage: float | None = Field(default=None, ge=0.01, le=500)
     maintenance_cost_per_km: float | None = Field(default=None, ge=0, le=1000)
+    operating: OperatingInputs | None = None
 
 
 class RideAnalysisResponse(BaseModel):
@@ -50,6 +53,8 @@ class RideAnalysisResponse(BaseModel):
     recommendation: str
     ai_explanation: str
     created_at: datetime
+    v2: dict | None = None
+    job_id: int | None = None
 
 
 class RouteInfoRequest(BaseModel):

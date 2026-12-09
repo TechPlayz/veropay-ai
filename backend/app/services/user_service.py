@@ -1,4 +1,5 @@
 import sqlite3
+from contextlib import closing
 from typing import Optional
 
 from app.database import get_db
@@ -73,7 +74,20 @@ def get_user_by_id(user_id: int) -> Optional[dict]:
     conn = get_db()
     try:
         row = conn.execute("SELECT id, name, email, phone, vehicle_make, vehicle_model, vehicle_year, "
-                           "fuel_type, mileage, created_at FROM users WHERE id = ?", (user_id,)).fetchone()
+                           "fuel_type, mileage, created_at, is_demo FROM users WHERE id = ?", (user_id,)).fetchone()
         return dict(row) if row else None
     finally:
         conn.close()
+
+
+def update_vehicle(user_id: int, vehicle):
+    with closing(get_db()) as db, db:
+        db.execute(
+            """
+            UPDATE users SET vehicle_make = ?, vehicle_model = ?, vehicle_year = ?,
+                             fuel_type = ?, mileage = ? WHERE id = ?
+            """,
+            (_clean_optional_text(vehicle.vehicle_make), _clean_optional_text(vehicle.vehicle_model),
+             vehicle.vehicle_year, _clean_optional_text(vehicle.fuel_type), vehicle.mileage, user_id),
+        )
+    return get_user_by_id(user_id)

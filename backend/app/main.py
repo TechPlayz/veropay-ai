@@ -10,7 +10,7 @@ from starlette.responses import JSONResponse
 from app.config import Settings, request_settings
 from app.init_db import init_db
 from app.limits import RateLimits
-from app.routes import auth, chat, dashboard, jobs, ocr, rides, route_info
+from app.routes import auth, chat, dashboard, fairness, intelligence, jobs, ocr, rides, route_info
 
 
 class RequestBoundary:
@@ -86,7 +86,7 @@ def create_app(settings: Settings | None = None):
     api.add_middleware(
         CORSMiddleware,
         allow_origins=list(configured.cors_origins),
-        allow_methods=["GET", "POST", "DELETE"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
     )
 
@@ -100,7 +100,7 @@ def create_app(settings: Settings | None = None):
         ]
         return JSONResponse({"detail": errors}, status_code=422)
 
-    for module in (auth, chat, dashboard, jobs, ocr, rides, route_info):
+    for module in (auth, chat, dashboard, fairness, intelligence, jobs, ocr, rides, route_info):
         api.include_router(module.router)
 
     @api.get("/")

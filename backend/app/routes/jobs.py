@@ -3,7 +3,7 @@ from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 
-from app.models.job import JobCreate, JobResponse
+from app.models.job import CompletedAnalysis, JobCreate, JobResponse, RecordedPayout
 from app.services import auth_service, job_service
 
 
@@ -62,3 +62,21 @@ def delete_job(job_id: int, current_user: dict = Depends(auth_service.get_curren
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found.")
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/from-analysis/{analysis_id}", response_model=JobResponse)
+def complete_analysis(analysis_id: int, job: CompletedAnalysis,
+                      current_user: dict = Depends(auth_service.get_current_user)):
+    saved = job_service.complete_analysis(analysis_id, job, current_user["id"])
+    if saved is None:
+        raise HTTPException(404, "Ride not found.")
+    return saved
+
+
+@router.patch("/{job_id}/payout", response_model=JobResponse)
+def record_payout(job_id: int, payment: RecordedPayout,
+                  current_user: dict = Depends(auth_service.get_current_user)):
+    job = job_service.update_payout(job_id, payment.actual_payout, current_user["id"])
+    if job is None:
+        raise HTTPException(404, "Job not found.")
+    return job

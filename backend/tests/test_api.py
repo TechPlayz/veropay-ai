@@ -3,7 +3,7 @@ import sqlite3
 import unittest
 from contextlib import ExitStack, closing
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from io import BytesIO
 from pathlib import Path
 from secrets import token_urlsafe
@@ -234,3 +234,24 @@ class APITests(unittest.TestCase):
         })
         self.assertEqual(result.status_code, 429)
         self.assertIn("Retry-After", result.headers)
+
+
+    def test_completed_analysis_workflow_over_api(self):
+        first, _ = self.register(1)
+        second, _ = self.register(2)
+        response = self.client.post("/api/rides/analyze", headers=first, json=RIDE)
+        self.assertEqual(response.status_code, 201)
+        ride = response.json()
+        self.assertIsNotNone(ride["v2"])
+        sale = {"ride_date": date.today().isoformat(), "actual_payout": 115}
+        path = f"/jobs/from-analysis/{ride['id']}"
+        self.assertEqual(self.client.post(path, headers=second, json=sale).status_code, 404)
+        first_save = self.client.post(path, headers=first, json=sale)
+        self.assertEqual(first_save.status_code, 200)
+        job = first_save.json()
+        self.assertEqual(self.client.post(path, headers=first, json=sale).json()["id"], job["id"])
+        self.assertEqual(self.client.get("/jobs", headers=first).json()[0]["id"], job["id"])
+        self.assertEqual(self.client.get("/api/dashboard", headers=first).json()["gross_earnings"], 115)
+        self.assertEqual(self.client.get("/api/dashboard", headers=second).json()["completed_count"], 0)
+        self.assertEqual(self.client.patch(f"/jobs/{job['id']}/payout", headers=second,
+                                           json={"actual_payout": 200}).status_code, 404)

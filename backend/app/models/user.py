@@ -66,6 +66,7 @@ class UserResponse(VehicleInfo):
     email: str
     phone: str | None = None
     created_at: datetime
+    is_demo: bool = False
 
 
 class AuthResponse(BaseModel):
@@ -73,3 +74,11 @@ class AuthResponse(BaseModel):
     token_type: str = "bearer"
     user: UserResponse
     extracted_vehicle: VehicleInfo | None = None
+
+
+class UpdateVehicle(BaseModel):
+    vehicle_make: str | None = Field(default=None, max_length=100)
+    vehicle_model: str | None = Field(default=None, max_length=100)
+    vehicle_year: int | None = Field(default=None, ge=1900, le=2100)
+    fuel_type: str | None = Field(default=None, max_length=30)
+    mileage: float | None = Field(default=None, gt=0, le=500, allow_inf_nan=False)

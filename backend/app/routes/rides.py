@@ -1,15 +1,20 @@
+import json
+
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.database import get_db
 from app.schemas import RideAnalysisResponse, RideAnalyzeRequest
 from app.services.auth_service import get_current_user
 from app.services.fairness_engine import calculate_fairness
+from app.services.fairness_v2 import Scenario, calculate_v2
 
 router = APIRouter(prefix="/api/rides", tags=["rides"])
 
 
 def _row_to_ride(row) -> dict:
-    return dict(row)
+    data = dict(row)
+    data["v2"] = json.loads(data.pop("v2_snapshot")) if data.get("v2_snapshot") else None
+    return data
 
 
 @router.post("/analyze", response_model=RideAnalysisResponse, status_code=201)
@@ -44,13 +49,23 @@ def analyze_ride(payload: RideAnalyzeRequest, current_user: dict = Depends(get_c
         except ValueError:
             raise HTTPException(status_code=422, detail="Invalid traffic or weather selection.") from None
 
+        scenario = Scenario(
+            offered_fare=payload.offered_fare, distance_km=payload.distance_km,
+            duration_minutes=payload.duration_minutes,
+            **(payload.operating.model_dump() if payload.operating else {
+                "energy_price": payload.fuel_price,
+                "efficiency": max(0.01, mileage),
+                "maintenance_per_km": min(maintenance, 100),
+            }),
+        )
+        snapshot = json.dumps({"inputs": scenario.model_dump(), **calculate_v2(scenario)})
         cursor = conn.execute(
             """
             INSERT INTO rides (
                 user_id, platform, city, offered_fare, distance_km, duration_minutes,
                 traffic_level, weather, fuel_cost, maintenance_cost, time_cost,
-                expected_fare, net_profit, fairness_score, recommendation, ai_explanation
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                expected_fare, net_profit, fairness_score, recommendation, ai_explanation, v2_snapshot
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 current_user["id"], payload.platform, payload.city, payload.offered_fare,
@@ -58,7 +73,7 @@ def analyze_ride(payload: RideAnalyzeRequest, current_user: dict = Depends(get_c
                 payload.traffic_level, payload.weather,
                 result.fuel_cost, result.maintenance_cost, result.time_cost,
                 result.expected_fare, result.net_profit, result.fairness_score,
-                result.recommendation, result.ai_explanation,
+                result.recommendation, result.ai_explanation, snapshot,
             ),
         )
         conn.commit()
@@ -73,7 +88,7 @@ def analyze_ride(payload: RideAnalyzeRequest, current_user: dict = Depends(get_c
 def get_rides(current_user: dict = Depends(get_current_user)):
     conn = get_db()
     try:
-        rows = conn.execute("SELECT * FROM rides WHERE user_id = ? ORDER BY created_at DESC, id DESC",
+        rows = conn.execute("SELECT rides.*, jobs.id AS job_id FROM rides LEFT JOIN jobs ON jobs.analysis_id = rides.id AND jobs.user_id = rides.user_id WHERE rides.user_id = ? ORDER BY rides.created_at DESC, rides.id DESC",
                             (current_user["id"],)).fetchall()
         return [_row_to_ride(r) for r in rows]
     finally:
@@ -84,7 +99,7 @@ def get_rides(current_user: dict = Depends(get_current_user)):
 def get_ride(ride_id: int, current_user: dict = Depends(get_current_user)):
     conn = get_db()
     try:
-        row = conn.execute("SELECT * FROM rides WHERE id = ? AND user_id = ?",
+        row = conn.execute("SELECT rides.*, jobs.id AS job_id FROM rides LEFT JOIN jobs ON jobs.analysis_id = rides.id AND jobs.user_id = rides.user_id WHERE rides.id = ? AND rides.user_id = ?",
                            (ride_id, current_user["id"])).fetchone()
         if row is None:
             raise HTTPException(status_code=404, detail="Ride not found")

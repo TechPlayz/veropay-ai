@@ -13,6 +13,7 @@ USER_COLUMNS = {
     "vehicle_year": "INTEGER",
     "fuel_type": "TEXT",
     "mileage": "REAL",
+    "is_demo": "INTEGER NOT NULL DEFAULT 0",
 }
 
 
@@ -152,7 +153,17 @@ def _init_schema(conn):
         """
     )
 
-    _ensure_columns(cursor, "rides", {"user_id": "INTEGER REFERENCES users(id)"})
+    _ensure_columns(cursor, "rides", {
+        "user_id": "INTEGER REFERENCES users(id)", "v2_snapshot": "TEXT",
+    })
+    _ensure_columns(cursor, "jobs", {
+        "analysis_id": "INTEGER REFERENCES rides(id)",
+        "fairness_score": "REAL",
+        "operating_cost": "REAL",
+        "expected_payout": "REAL",
+        "actual_payout": "REAL",
+    })
+    cursor.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_jobs_analysis ON jobs(analysis_id)")
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_rides_owner_created ON rides(user_id, created_at, id)")
 
     # Seed reference vehicles if the table is empty

@@ -1,9 +1,10 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import { AuthProvider, useAuth } from "./context/AuthContext";
 
 import Home from "./pages/Home";
-import Dashboard from "./pages/Dashboard";
+
 import AddRide from "./pages/AddRide";
 import Chat from "./pages/Chat";
 import Profile from "./pages/Profile";
@@ -11,6 +12,10 @@ import RideAnalysis from "./pages/RideAnalysis";
 import RideHistory from "./pages/RideHistory";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
+import Simulator from "./pages/Simulator";
+import { Anomalies, Prediction } from "./pages/Intelligence";
+
+const Dashboard = lazy(() => import("./pages/Dashboard"));
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
@@ -29,6 +34,9 @@ function AppRoutes() {
       <Route path="/analysis" element={<ProtectedRoute><RideAnalysis /></ProtectedRoute>} />
       <Route path="/ride-analysis/:id" element={<ProtectedRoute><RideAnalysis /></ProtectedRoute>} />
       <Route path="/history" element={<ProtectedRoute><RideHistory /></ProtectedRoute>} />
+      <Route path="/anomalies" element={<ProtectedRoute><Anomalies /></ProtectedRoute>} />
+      <Route path="/prediction" element={<ProtectedRoute><Prediction /></ProtectedRoute>} />
+      <Route path="/simulator" element={<ProtectedRoute><Simulator /></ProtectedRoute>} />
       <Route path="/chat" element={<ProtectedRoute><Chat /></ProtectedRoute>} />
       <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
     </Routes>
@@ -39,7 +47,9 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <AppRoutes />
+        <Suspense fallback={<main className="workspace" role="status">Loading workspace…</main>}>
+          <AppRoutes />
+        </Suspense>
       </AuthProvider>
     </BrowserRouter>
   );

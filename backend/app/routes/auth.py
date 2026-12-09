@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 
 
 from app.limits import limit_request
-from app.models.user import AuthResponse, LoginRequest, RegisterRequest, UserResponse
+from app.models.user import AuthResponse, LoginRequest, RegisterRequest, UpdateVehicle, UserResponse
 from app.services import auth_service, user_service
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -43,3 +43,8 @@ def login(request: Request, credentials: LoginRequest):
 @router.get("/me", response_model=UserResponse)
 def me(current_user: dict = Depends(auth_service.get_current_user)):
     return current_user
+
+
+@router.patch("/vehicle", response_model=UserResponse)
+def update_vehicle(vehicle: UpdateVehicle, current_user: dict = Depends(auth_service.get_current_user)):
+    return user_service.update_vehicle(current_user["id"], vehicle)
