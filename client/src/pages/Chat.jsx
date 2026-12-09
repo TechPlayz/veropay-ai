@@ -38,7 +38,7 @@ export default function Chat() {
         <button key={item} type="button" className="action secondary" disabled={busy} onClick={() => setInput(item)}>{item}</button>)}</div></div>}
     </section>
     <Notice error>{error}</Notice>
-    <form className="panel" onSubmit={submit}>
+    <form className="panel composer" onSubmit={submit}>
       <label>Your message<textarea value={input} onChange={(event) => setInput(event.target.value)} maxLength={limit} rows={3} disabled={busy} /></label>
       <div className="action-row"><button className="action" disabled={busy || !input.trim()}>{busy ? "Sending…" : "Send message"}</button></div>
       <p>Sending shares this conversation and recent ride estimates with Gemini when chat is configured. Avoid including personal identifiers.</p>

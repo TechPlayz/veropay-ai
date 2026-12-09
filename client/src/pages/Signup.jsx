@@ -45,7 +45,7 @@ export default function Signup() {
     finally { setBusy(""); }
   }
 
-  return <><Navbar /><main className="account-page account-wide">
+  return <><Navbar /><main className="account-page account-wide glass">
     <PageTitle title="Create your account" description="Vehicle details are optional and can be updated later." />
     <Notice error={notice?.error}>{notice?.text}</Notice>
     <form className="stack" onSubmit={submit}>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Layout from "../components/layout/Layout";
-import { ActionLink, Notice, PageTitle } from "../components/WorkUI";
+import { ActionLink, Notice, PageTitle, WindowDialog } from "../components/WorkUI";
 import { money, percent } from "../lib/display";
 import { deleteJob, getJobs } from "../api/jobs";
 import { updatePayout } from "../api/work";
@@ -43,7 +43,7 @@ export default function RideHistory() {
   return <Layout>
     <PageTitle title="Ride history" description="Completed jobs and the payments you recorded."
       action={<ActionLink to="/add-ride">Analyze ride</ActionLink>} />
-    <Notice error={Boolean(error)}>{error || (!jobs ? "Loading history…" : "")}</Notice>
+    <Notice error={Boolean(error)}>{(!edit && !removeId && error) || (!jobs && !error ? "Loading history…" : "")}</Notice>
     <section className="panel">
       <div className="panel-header"><h2>Completed jobs</h2><label>Filter by platform
         <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search platform" />
@@ -61,14 +61,15 @@ export default function RideHistory() {
           <td>{job.actual_payout == null || job.expected_payout == null ? "—" : money(job.actual_payout - job.expected_payout)}</td>
           <td><div className="table-actions">
             <button className="action secondary" disabled={busy} onClick={() => {
-              setRemoveId(null); setEdit({ id: job.id, value: job.actual_payout ?? "" });
+              setError(""); setRemoveId(null); setEdit({ id: job.id, value: job.actual_payout ?? "" });
             }}>Payout</button>
-            <button className="action secondary" disabled={busy} onClick={() => { setEdit(null); setRemoveId(job.id); }}>Delete</button>
+            <button className="action secondary" disabled={busy} onClick={() => { setError(""); setEdit(null); setRemoveId(job.id); }}>Delete</button>
           </div></td>
         </tr>)}</tbody>
       </table></div> : filtered && <p className="empty">{search || fairness ? "No matching jobs." : "Save a completed ride from its analysis to add it to History."}</p>}
     </section>
-    {edit && <form className="panel" onSubmit={(event) => {
+    {edit && <WindowDialog title="Record received payout" busy={busy} close={() => setEdit(null)}>
+      <form className="stack" onSubmit={(event) => {
       event.preventDefault();
       change(async () => {
         const { data } = await updatePayout(edit.id, edit.value === "" ? null : Number(edit.value));
@@ -76,20 +77,21 @@ export default function RideHistory() {
         setEdit(null);
       });
     }}>
-      <h2>Record received payout</h2>
+      <Notice error>{error}</Notice>
       <label>Amount received (₹)<input type="number" value={edit.value} onChange={(event) => setEdit({ ...edit, value: event.target.value })}
         min="0" max="100000" step=".01" placeholder="Leave blank to mark unrecorded" autoFocus /></label>
       <div className="action-row"><button className="action" disabled={busy}>Save payout</button>
         <button type="button" className="action secondary" disabled={busy} onClick={() => setEdit(null)}>Cancel</button></div>
-    </form>}
-    {removeId && <section className="panel">
-      <h2>Delete this completed job?</h2>
+      </form>
+    </WindowDialog>}
+    {removeId && <WindowDialog title="Delete this completed job?" busy={busy} close={() => setRemoveId(null)}>
+      <Notice error>{error}</Notice>
       <p>Its payout will be removed from earnings totals. The original analysis will remain available.</p>
       <div className="action-row"><button className="action danger" disabled={busy} onClick={() => change(async () => {
         await deleteJob(removeId);
         setJobs((current) => current.filter((job) => job.id !== removeId)); setRemoveId(null);
       })}>Delete job</button>
         <button className="action secondary" disabled={busy} onClick={() => setRemoveId(null)}>Cancel</button></div>
-    </section>}
+    </WindowDialog>}
   </Layout>;
 }

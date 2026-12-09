@@ -5,18 +5,19 @@ import { Metric, Notice, PageTitle } from "../components/WorkUI";
 import { apiErrorMessage } from "../api/client";
 import { getAlgorithmLab } from "../api/work";
 import { money, percent } from "../lib/display";
+import { axisTick, gridStroke, tooltipTheme } from "../lib/chartTheme";
 
-const modelColor = "#13816d";
-const baselineColor = "#697a8d";
+const modelColor = "var(--chart-teal)";
+const baselineColor = "var(--chart-baseline)";
 
 function Comparison({ title, data, domain, format, model }) {
   return <section className="panel chart"><h2>{title}</h2>
     <div className="chart-space"><ResponsiveContainer width="100%" height="100%">
       <BarChart data={data}>
-        <CartesianGrid vertical={false} stroke="#e2e8f0" />
-        <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-        <YAxis domain={domain} width={46} tick={{ fontSize: 11 }} />
-        <Tooltip formatter={(value) => format(value)} />
+        <CartesianGrid vertical={false} stroke={gridStroke} />
+        <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={{ stroke: gridStroke }} />
+        <YAxis domain={domain} width={46} tick={axisTick} tickLine={false} axisLine={{ stroke: gridStroke }} />
+        <Tooltip {...tooltipTheme} cursor={{ fill: "#8abed214", stroke: gridStroke }} formatter={(value) => format(value)} />
         <Legend />
         <Bar name="Statistical baseline" dataKey="baseline" fill={baselineColor} isAnimationActive={false} />
         {model && <Bar name={model} dataKey="model" fill={modelColor} isAnimationActive={false} />}
@@ -86,14 +87,14 @@ export default function AlgorithmLab() {
         <p>Horizontal axis is actual net earnings. Vertical axis is the prediction.</p>
         <div className="chart-space"><ResponsiveContainer width="100%" height="100%">
           <ScatterChart>
-            <CartesianGrid stroke="#e2e8f0" />
-            <XAxis type="number" dataKey="actual" name="Actual net" domain={["auto", "auto"]} tick={{ fontSize: 11 }} />
-            <YAxis type="number" dataKey="predicted" name="Predicted net" domain={["auto", "auto"]} width={46} tick={{ fontSize: 11 }} />
-            <Tooltip formatter={money} /><Legend />
+            <CartesianGrid stroke={gridStroke} />
+            <XAxis type="number" dataKey="actual" name="Actual net" domain={["auto", "auto"]} tick={axisTick} tickLine={false} axisLine={{ stroke: gridStroke }} />
+            <YAxis type="number" dataKey="predicted" name="Predicted net" domain={["auto", "auto"]} width={46} tick={axisTick} tickLine={false} axisLine={{ stroke: gridStroke }} />
+            <Tooltip {...tooltipTheme} cursor={{ fill: "#8abed214", stroke: gridStroke }} formatter={money} /><Legend />
             <Scatter name="Segment average" data={lab.points.map((point) => ({ actual: point.actual, predicted: point.baseline }))}
-              fill={baselineColor} fillOpacity={0.45} isAnimationActive={false} />
+              fill={baselineColor} fillOpacity={0.62} isAnimationActive={false} />
             {lab.model && <Scatter name="Linear Regression" data={lab.points.map((point) => ({ actual: point.actual, predicted: point.model }))}
-              fill={modelColor} fillOpacity={0.45} isAnimationActive={false} />}
+              fill={modelColor} fillOpacity={0.62} isAnimationActive={false} />}
           </ScatterChart>
         </ResponsiveContainer></div>
       </section>

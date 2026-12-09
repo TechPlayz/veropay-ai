@@ -11,10 +11,32 @@ const platforms = ["Uber", "Rapido", "Swiggy", "Zomato", "Blinkit", "Porter", "O
 const clocks = Array.from({ length: 33 }, (_, i) =>
   `${String(6 + Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`);
 
-function Schedule({ title, data }) {
+function clockMinutes(clock) {
+  const [hours, minutes] = clock.split(":").map(Number);
+  return hours * 60 + minutes;
+}
+
+function Schedule({ title, data, start, end }) {
+  const origin = clockMinutes(start);
+  const length = clockMinutes(end) - origin;
+
+  function position(interval) {
+    return {
+      insetInlineStart: `${100 * (clockMinutes(interval.start) - origin) / length}%`,
+      width: `${100 * (clockMinutes(interval.end) - clockMinutes(interval.start)) / length}%`,
+    };
+  }
   return <section className="panel">
     <h2>{title}</h2>
     <p>{data.work_minutes} minutes · Estimated net {money(data.net)}</p>
+    {data.slots.length > 0 && <div className="schedule-timeline" aria-hidden="true">
+      <div className="schedule-scale"><span>{start}</span><span>{end}</span></div>
+      <div className="schedule-track">
+        {data.slots.map((slot) => <span className="schedule-work" key={slot.start} style={position(slot)} />)}
+        {data.breaks.map((gap) => <span className="schedule-break" key={gap.start} style={position(gap)} />)}
+      </div>
+      <div className="schedule-key"><span>Work</span><span>Break</span></div>
+    </div>}
     {data.slots.length ? <div className="table-scroll"><table>
       <thead><tr><th>Working slot</th><th>Estimated net</th></tr></thead>
       <tbody>{data.slots.map((slot) => <tr key={slot.start}>
@@ -97,8 +119,8 @@ export default function ShiftPlanner() {
       </div>
       {!result.recommended.slots.length && <Notice>No feasible schedule in this window has a positive estimated net return.</Notice>}
       <div className="two-grid">
-        <Schedule title="Optimized schedule" data={result.recommended} />
-        <Schedule title="Earliest feasible baseline" data={result.baseline} />
+        <Schedule title="Optimized schedule" data={result.recommended} start={form.start} end={form.end} />
+        <Schedule title="Earliest feasible baseline" data={result.baseline} start={form.start} end={form.end} />
       </div>
       <p>Estimated energy and maintenance cost per slot: {money(result.cost_per_slot)}.</p>
     </>}

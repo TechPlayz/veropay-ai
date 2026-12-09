@@ -15,7 +15,7 @@ export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  return <><Navbar /><main className="account-page">
+  return <><Navbar /><main className="account-page glass">
     <PageTitle title="Sign in" description="Continue to your earnings workspace." />
     <form className="panel stack" onSubmit={async (event) => {
       event.preventDefault(); setBusy(true); setError("");

@@ -7,7 +7,7 @@ export default function EarningsHealth({ report }) {
       <thead><tr><th>Component</th><th>Score</th><th>Base weight</th><th>Data coverage</th></tr></thead>
       <tbody>{report.components.map((item) => <tr key={item.name}><th>{item.name}</th>
         <td>{item.score == null ? "Unknown" : <div className="action-row">
-          <progress className="w-20 accent-emerald-700" aria-label={item.name} value={item.score} max={100} /> {item.score}
+          <progress className="health-progress" aria-label={item.name} value={item.score} max={100} /> {item.score}
         </div>}</td>
         <td>{item.weight}%</td><td>{item.sample} / {item.eligible} {item.unit}</td>
       </tr>)}</tbody>

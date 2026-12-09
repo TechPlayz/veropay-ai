@@ -21,7 +21,7 @@ const AlgorithmLab = lazy(() => import("./pages/AlgorithmLab"));
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
-  if (loading) return null;
+  if (loading) return <main className="account-page glass" role="status">Loading workspace…</main>;
   return user ? children : <Navigate to="/login" replace />;
 }
 
@@ -51,7 +51,7 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Suspense fallback={<main className="workspace" role="status">Loading workspace…</main>}>
+        <Suspense fallback={<main className="account-page glass" role="status">Loading workspace…</main>}>
           <AppRoutes />
         </Suspense>
       </AuthProvider>
