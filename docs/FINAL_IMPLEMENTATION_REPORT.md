@@ -1,11 +1,12 @@
-# VeroPay AI 2.0 college upgrade
+# VeroPay AI 2.0 academic innovation upgrade
 
-The existing React/FastAPI application now connects analyses to completed jobs, recorded payouts, dashboard totals and anomaly review. Users can compare the original fairness engine with a more detailed energy and time model, run side-by-side simulations, and estimate net earnings using fictional training data. The redesigned pages share the same navigation, typography and form styling. Original SYNAPTRIX 2026 attribution remains in the [README](../README.md).
+This upgrade keeps the existing React/FastAPI app, both fairness engines, SQLite schema and SYNAPTRIX 2026 attribution. It adds two navigation destinations and two in-page tools.
 
-SQLite initialization adds nullable operating snapshots, linked job fields and an index that enforces one completed job per analysis. The upgrade never infers the owner of legacy analyses or a historical payout. Tests exercised the schema only on disposable synthetic stores. Date filters use job dates for earnings and creation dates for recent analyses. Net earnings include paid records with known operating costs, and the average fairness excludes missing scores.
+- **Shift Planner** uses dynamic programming for 30-minute slots, a four-hour daily planning limit, a two-hour continuous-work limit and user-configured breaks. Its comparison schedule works for the same number of minutes.
+- **Ride Decision** shows four normalized criteria, effective weights, contributions, and a deterministic explanation on each owned ride.
+- **Algorithm Lab** compares measured baseline and model results on the same synthetic holdout. The charts and confusion matrix use cached measurements.
+- **Earnings Health Index** uses filtered, owner-scoped completed jobs with explicit coverage and no stored duplicate indicators.
 
-The separate demo creates a fresh local database and signs in through standard authentication. It has 42 fictional analyses, 38 completed jobs and 36 recorded payouts. The launch instructions and optional dependency commands are in the [README](../README.md#local-setup-and-verification).
+All 32 backend tests passed with real JWT and bcrypt, including existing login, ride save, Dashboard and isolation tests. Frontend lint and build passed. scikit-learn was unavailable and the optional installation attempt was blocked. The baseline metrics are measured and the model comparison remains unverified in that runtime. No browser runner was available. [Detailed results](TEST_RESULTS.md)
 
-The 11 available backend tests, supplemental synthetic API smoke, frontend lint and frontend build passed. The registry operation did not supply PyJWT, bcrypt or scikit-learn, so real authenticated integration and scikit-learn metrics remain unverified. The labelled statistical fallback was evaluated with a separate holdout. Desktop/mobile browser interaction was not verified. Git's ownership warning blocked Git status and no settings were changed. [Results](TEST_RESULTS.md)
-
-No live provider calls, model downloads, personal-data access, existing-database migration or remote deployment occurred. [Data handling](../PRIVACY.md)
+Development and tests used only workspace files and disposable synthetic databases. No actual dotenv contents, credentials, existing databases or browser profiles were inspected. No live application providers, tracking, remote deploys or ownership overrides were used. [Privacy](../PRIVACY.md) · [Launch](../README.md#launch-the-synthetic-demo)

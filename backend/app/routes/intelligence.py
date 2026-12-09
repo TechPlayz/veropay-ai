@@ -1,10 +1,11 @@
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.services.auth_service import get_current_user
-from app.services.earnings_models import get_models, review_jobs
+from app.services.earnings_models import get_evaluation_lab, get_models, review_jobs
+from app.services.shift_optimizer import ShiftRequest, make_shift
 from app.services.job_service import get_all_jobs
 
 router = APIRouter(prefix="/api/intelligence", tags=["intelligence"])
@@ -34,3 +35,16 @@ def prediction(scenario: PredictionRequest):
                             and scenario.costs <= 125)
     return {"method": models.methods["prediction"], "metrics": models.metrics,
             "predicted_net": round(result, 2), "outside_training_range": outside_training}
+
+
+@router.post("/shift", dependencies=[Depends(get_current_user)])
+def shift_plan(payload: ShiftRequest):
+    try:
+        return make_shift(payload)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from None
+
+
+@router.get("/lab", dependencies=[Depends(get_current_user)])
+def evaluation_lab():
+    return get_evaluation_lab()

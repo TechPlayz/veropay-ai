@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import Layout from "../components/layout/Layout";
+import EarningsHealth from "../components/EarningsHealth";
 import { ActionLink, Metric, Notice, PageTitle } from "../components/WorkUI";
 import { money, percent } from "../lib/display";
 import { apiErrorMessage } from "../api/client";
@@ -71,6 +72,7 @@ export default function Dashboard() {
         <Metric label="Estimated compensation gaps" value={money(stats.potential_lost_earnings)} detail="Offer versus fair-fare estimate" />
         <Metric label="Completed jobs" value={stats.completed_count} detail={`${stats.completed_count - stats.paid_count} awaiting recorded payout`} />
       </div>
+      {stats.earnings_health && <EarningsHealth report={stats.earnings_health} />}
       <div className="panel-header"><h2>Received earnings trend</h2>
         <div className="toggle">{["daily", "weekly"].map((item) => <button key={item} type="button" aria-pressed={period === item}
           onClick={() => setPeriod(item)}>{item === "daily" ? "Daily" : "Weekly"}</button>)}</div></div>

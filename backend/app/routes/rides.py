@@ -7,6 +7,7 @@ from app.schemas import RideAnalysisResponse, RideAnalyzeRequest
 from app.services.auth_service import get_current_user
 from app.services.fairness_engine import calculate_fairness
 from app.services.fairness_v2 import Scenario, calculate_v2
+from app.services.ride_decision import DecisionWeights, score_ride
 
 router = APIRouter(prefix="/api/rides", tags=["rides"])
 
@@ -106,3 +107,9 @@ def get_ride(ride_id: int, current_user: dict = Depends(get_current_user)):
         return _row_to_ride(row)
     finally:
         conn.close()
+
+
+@router.post("/{ride_id}/decision")
+def ride_decision(ride_id: int, weights: DecisionWeights,
+                  current_user: dict = Depends(get_current_user)):
+    return score_ride(get_ride(ride_id, current_user), weights)

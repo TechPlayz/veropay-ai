@@ -4,6 +4,7 @@ from contextlib import closing
 from datetime import date, timedelta
 
 from app.database import get_db
+from app.services.earnings_health import earnings_health
 
 
 def get_dashboard(user_id: int, start: date | None = None, end: date | None = None,
@@ -14,12 +15,14 @@ def get_dashboard(user_id: int, start: date | None = None, end: date | None = No
         db.execute("BEGIN")
         jobs = db.execute(
             """
-            SELECT *, COALESCE(date(ride_date), date(created_at)) AS work_date
-            FROM jobs WHERE user_id = ?
-              AND (? IS NULL OR COALESCE(date(ride_date), date(created_at)) >= ?)
-              AND (? IS NULL OR COALESCE(date(ride_date), date(created_at)) <= ?)
-              AND (? IS NULL OR platform = ?)
-            ORDER BY work_date, id
+            SELECT jobs.*, COALESCE(date(ride_date), date(jobs.created_at)) AS work_date,
+                   rides.v2_snapshot AS health_snapshot
+            FROM jobs LEFT JOIN rides ON rides.id = jobs.analysis_id AND rides.user_id = jobs.user_id
+            WHERE jobs.user_id = ?
+              AND (? IS NULL OR COALESCE(date(ride_date), date(jobs.created_at)) >= ?)
+              AND (? IS NULL OR COALESCE(date(ride_date), date(jobs.created_at)) <= ?)
+              AND (? IS NULL OR jobs.platform = ?)
+            ORDER BY work_date, jobs.id
             """,
             (user_id, start, start, end, end, platform, platform),
         ).fetchall()
@@ -89,6 +92,7 @@ def get_dashboard(user_id: int, start: date | None = None, end: date | None = No
         "daily": series(daily), "weekly": series(weekly), "platforms": series(platforms),
         "fairness_distribution": series(bins), "platform_options": platform_options,
         "recent_analyses": [_recent(row) for row in recents],
+        "earnings_health": earnings_health(jobs),
     }
 
 

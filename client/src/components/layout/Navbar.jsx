@@ -1,11 +1,12 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { BarChart3, Calculator, ClipboardList, Gauge, LogOut, MessageCircle, ShieldCheck, Sliders, UserRound, Waypoints } from "lucide-react";
+import { BarChart3, Calculator, CalendarClock, ClipboardList, FlaskConical, Gauge, LogOut, MessageCircle, ShieldCheck, Sliders, UserRound, Waypoints } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 
 const links = [
   ["/dashboard", "Dashboard", BarChart3], ["/add-ride", "Analyze Ride", Calculator],
   ["/history", "Ride History", ClipboardList], ["/anomalies", "Payment Anomalies", ShieldCheck],
   ["/prediction", "Earnings Prediction", Gauge], ["/simulator", "What-If Simulator", Sliders],
+  ["/shift-planner", "Shift Planner", CalendarClock], ["/algorithm-lab", "Algorithm Lab", FlaskConical],
   ["/chat", "AI Assistant", MessageCircle], ["/profile", "Profile & Vehicle", UserRound],
 ];
 

@@ -13,9 +13,11 @@ import RideHistory from "./pages/RideHistory";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Simulator from "./pages/Simulator";
+import ShiftPlanner from "./pages/ShiftPlanner";
 import { Anomalies, Prediction } from "./pages/Intelligence";
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
+const AlgorithmLab = lazy(() => import("./pages/AlgorithmLab"));
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
@@ -37,6 +39,8 @@ function AppRoutes() {
       <Route path="/anomalies" element={<ProtectedRoute><Anomalies /></ProtectedRoute>} />
       <Route path="/prediction" element={<ProtectedRoute><Prediction /></ProtectedRoute>} />
       <Route path="/simulator" element={<ProtectedRoute><Simulator /></ProtectedRoute>} />
+      <Route path="/shift-planner" element={<ProtectedRoute><ShiftPlanner /></ProtectedRoute>} />
+      <Route path="/algorithm-lab" element={<ProtectedRoute><AlgorithmLab /></ProtectedRoute>} />
       <Route path="/chat" element={<ProtectedRoute><Chat /></ProtectedRoute>} />
       <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
     </Routes>

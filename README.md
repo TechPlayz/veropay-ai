@@ -19,7 +19,10 @@ BMSCE IEEE Computer Society × Protocol
 2. **Ride History** records completed jobs and actual payouts. Analyzed offers appear separately and earn nothing until a completed job has a recorded payout.
 3. **Dashboard** charts received earnings by day, week and platform. It also shows known expenses, estimated net earnings, score coverage and recent analyses.
 4. **Payment Anomalies, Earnings Prediction, and What-If Simulator** compare payouts, estimate net earnings on a planned trip, and test the impact of changing assumptions. Prediction and anomaly evaluation use fixed-seed synthetic records. The app labels the algorithm in use.
-5. **Profile, RC prefill, route and weather lookup, screenshot OCR, and AI Assistant** retain their authenticated flows and provider-disabled behavior. Manual input works without providers.
+5. **Shift Planner** uses dynamic programming to compare a feasible half-hour schedule with an equal-duration baseline.
+6. **Ride Decision** shows editable scoring weights and contributions. **Earnings Health Index** summarizes the selected dashboard jobs with explicit data coverage.
+7. **Algorithm Lab** plots the shared synthetic holdout and compares the statistical baselines with Isolation Forest and Linear Regression when scikit-learn is installed.
+8. **Profile, RC prefill, route and weather lookup, screenshot OCR, and AI Assistant** retain their authenticated flows and provider-disabled behavior. Manual input works without providers.
 
 ## Local setup and verification
 
@@ -40,7 +43,7 @@ Set-Location client
 npm ci --cache .\.npm-cache --registry https://registry.npmjs.org
 ```
 
-If the workspace already has the dependencies, skip installation. Package installation was blocked in the verification environment. [Test results](docs/TEST_RESULTS.md)
+If the workspace already has the dependencies, skip installation. Authentication dependencies were available for verification. The optional scikit-learn install was blocked, so the lab displays measured baselines in this environment. [Test results](docs/TEST_RESULTS.md)
 
 ### Launch the synthetic demo
 

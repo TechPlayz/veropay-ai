@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Layout from "../components/layout/Layout";
+import RideDecision from "../components/RideDecision";
 import { ActionLink, Metric, Notice, PageTitle } from "../components/WorkUI";
 import { localDate, money, percent } from "../lib/display";
 import { getRideAnalysis } from "../api/analysis";
@@ -93,6 +94,7 @@ export default function RideAnalysis() {
         <div><dt>Time valued at your hourly target</dt><dd>{money(v2.time_value)}</dd></div>
       </dl>
     </section>}
+    <RideDecision key={ride.id} rideId={ride.id} />
     <Notice error={notice?.error}>{notice?.text}</Notice>
     <section className="panel">
       <h2>{ride.job_id ? "Completed job" : "Save a completed job"}</h2>

@@ -1,26 +1,28 @@
-# College upgrade test results
+# Academic upgrade test results
 
-Updated 9 December 2026. Verification used the repository-local Python environment, disposable synthetic SQLite files and mocked providers. No live provider was called.
+Verification used the repository-local Python environment and disposable synthetic SQLite databases. No live application provider was invoked.
 
 | Check | Result |
 | --- | --- |
-| Backend foundation | 5 tests passed. |
-| College upgrade services | 6 tests passed covering fairness arithmetic, validation, reproducible model/fallback evaluation, additive schema, owner scope, idempotency, payouts and unknown scores. |
-| Full backend discovery | Executed, with one import error in the API suite. PyJWT and bcrypt were unavailable. 13 API cases were not run with real authentication. Official registry installation did not resolve the required packages in this workspace. |
-| Synthetic FastAPI smoke | Passed with import stand-ins and a test-only identity override. Verified seed totals, ownership, save and payout flow, dashboard, both intelligence endpoints, simulation and unavailable provider responses. This did not verify bcrypt, JWT issuance or real login. |
-| Frontend lint | Passed with the existing auth-context Fast Refresh warning. |
-| Frontend production build | Passed. A first build flagged a large entry bundle. Lazy-loading the dashboard split the final JavaScript into two chunks under 400 kB and cleared the warning. |
-| Isolated browser smoke | Not run. No workspace-local browser runner was available. |
-| Real provider, OCR model and existing-data verification | Not run. |
+| Full backend suite | 32 passed. All 24 existing tests passed, plus 8 academic upgrade tests. |
+| Actual authentication | PyJWT 2.12.1 and bcrypt 5.0.0 ran storage, login, invalid and expired token, and multi-account requests. No authentication stand-ins were used. |
+| Shift optimization | Dynamic programming matched exhaustive enumeration for 120 seeded small problems. Additional tests checked mandatory breaks, maximum duration, rejected time windows and the equal-duration baseline. |
+| Ride Decision and Earnings Health | Verified arithmetic, economic weight cap, unavailable evidence and owner-scoped HTTP responses. |
+| Algorithm Lab | Verified shared synthetic holdout points, confusion counts, caching and authenticated access. |
+| Frontend | Lint and production build passed. Lint reported the existing AuthContext Fast Refresh warning. |
+| Browser and live providers | Not run. No isolated workspace browser runner was available. |
+| Repository status | Git rejected the checkout because of its ownership warning. Settings were left in place. |
 
-## Measured synthetic holdout results
+## Measured synthetic holdout
 
-Training set: 1,500 fictional rides. Evaluation set: 500 independently generated fictional rides, with 48 injected anomalies.
+Training set: 1,500 fictional rides. Holdout: 500 separate fictional rides, including 48 injected anomalies.
 
-| Method used in this runtime | Actual metrics |
+| Algorithm | Results |
 | --- | --- |
-| Percentile threshold (statistical fallback) | Precision 1.0000, recall 0.8542, F1 0.9213 |
-| Segment average rate (statistical fallback) | MAE ₹27.64, RMSE ₹39.74, R² 0.5905 |
-| Isolation Forest and Linear Regression | Not evaluated because scikit-learn could not be installed locally. |
+| Percentile residual threshold | Precision **1.0000**, recall **0.8542**, F1 **0.9213**. TP 41, FP 0, FN 7, TN 452. |
+| Segment average rate | MAE **₹27.64**, RMSE **₹39.74**, R² **0.5905**. |
+| Isolation Forest and Linear Regression | Not run. scikit-learn was absent from the workspace venv, no workspace wheel was available, and the official registry attempt did not resolve the package. The lab reports these series as unavailable. |
 
-These figures measure performance only on the synthetic holdout. [Methodology](ALGORITHMS.md)
+A fictional Uber shift with availability 09:00–20:00, 180 work minutes, 30-minute breaks, 8 km per slot, ₹105/L, 40 km/L and ₹1.20/km maintenance produced **₹716.94** estimated net versus **₹650.89** for its equal-duration baseline, a difference of **₹66.05** using the segment-average fallback.
+
+These figures measure synthetic inputs only. [Methods](ALGORITHMS.md)

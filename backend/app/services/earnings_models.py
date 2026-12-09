@@ -56,14 +56,15 @@ class EarningsModels:
                 [row["actual"] - row["costs"] for row in train],
             )
 
-        if self.isolation is None:
-            residuals = sorted(abs(anomaly_features(row)[0]) for row in train)
-            self.threshold = residuals[int(0.915 * len(residuals))]
-            self.rates = {
-                (platform, period): mean(row["actual"] / row["minutes"] for row in train
-                                         if row["platform"] == platform and row["period"] == period)
-                for platform in PLATFORMS for period in PERIODS
-            }
+        residuals = sorted(abs(anomaly_features(row)[0]) for row in train)
+        self.threshold = residuals[int(0.915 * len(residuals))]
+        self.rates = {
+            (platform, period): mean(row["actual"] / row["minutes"] for row in train
+                                     if row["platform"] == platform and row["period"] == period)
+            for platform in PLATFORMS for period in PERIODS
+        }
+        self.training_count = len(train)
+        self.holdout = test
         self.metrics = self.evaluate(test)
 
     @property
@@ -76,16 +77,23 @@ class EarningsModels:
             return []
         if self.isolation is not None:
             return [-float(value) for value in self.isolation.decision_function([anomaly_features(row) for row in rows])]
+        return self.baseline_anomalies(rows)
+
+    def baseline_anomalies(self, rows):
         return [abs(anomaly_features(row)[0]) - self.threshold for row in rows]
 
     def predictions(self, rows):
         if self.regression is not None:
             return [float(value) for value in self.regression.predict([prediction_features(row) for row in rows])]
+        return self.baseline_predictions(rows)
+
+    def baseline_predictions(self, rows):
         return [self.rates[row["platform"], row["period"]] * row["minutes"] - row["costs"] for row in rows]
 
     def evaluate(self, test):
-        scores = self.anomaly_scores(test)
-        predicted = self.predictions(test)
+        return self._measure(test, self.anomaly_scores(test), self.predictions(test))
+
+    def _measure(self, test, scores, predicted):
         actual = [row["actual"] - row["costs"] for row in test]
         tp = sum(score > 0 and row["injected"] for score, row in zip(scores, test))
         positives = sum(score > 0 for score in scores)
@@ -93,7 +101,9 @@ class EarningsModels:
         precision, recall = tp / max(1, positives), tp / max(1, injected)
         squared_errors = [(value - estimate) ** 2 for value, estimate in zip(actual, predicted)]
         center = mean(actual)
-        return {"training_count": 1500, "evaluation_count": len(test), "injected_count": injected,
+        return {"training_count": self.training_count, "evaluation_count": len(test), "injected_count": injected,
+                "tp": tp, "fp": positives - tp, "fn": injected - tp,
+                "tn": len(test) - positives - injected + tp,
                 "precision": precision, "recall": recall, "f1": 2 * tp / max(1, positives + injected),
                 "mae": mean(abs(value - estimate) for value, estimate in zip(actual, predicted)),
                 "rmse": sqrt(mean(squared_errors)),
@@ -103,6 +113,25 @@ class EarningsModels:
 @lru_cache(maxsize=1)
 def get_models():
     return EarningsModels(synthetic_records(1500, 2026), synthetic_records(500, 2027))
+
+
+@lru_cache(maxsize=1)
+def get_evaluation_lab():
+    models = get_models()
+    holdout = models.holdout
+    baseline_predictions = models.baseline_predictions(holdout)
+    baseline = models._measure(holdout, models.baseline_anomalies(holdout), baseline_predictions)
+    evaluated = models.predictions(holdout) if models.regression is not None else [None] * len(holdout)
+    return {
+        "training_count": models.training_count, "evaluation_count": len(holdout),
+        "injected_count": baseline["injected_count"],
+        "baseline": baseline,
+        "model": models.metrics if models.isolation is not None else None,
+        "points": [{"actual": round(row["actual"] - row["costs"], 2),
+                    "baseline": round(predicted, 2),
+                    "model": round(model, 2) if model is not None else None}
+                   for row, predicted, model in zip(holdout, baseline_predictions, evaluated)],
+    }
 
 
 def review_jobs(jobs, models):

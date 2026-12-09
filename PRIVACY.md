@@ -17,7 +17,7 @@ VeroPay AI was created by team RUNTIME ERRORS for SYNAPTRIX 2026. Use synthetic 
 
 The backend reads runtime configuration from the process and performs no dotenv discovery. Input validation and provider errors use sanitized responses. Database files and deployment credentials require restricted access. Raw provider errors, addresses, bearer tokens and documents should stay out of deployment logs. [Configuration](backend/app/config.py) · [Request handling](backend/app/main.py) · [Setup](README.md#local-setup-and-verification)
 
-The simulation endpoint does not write financial records. Training and model evaluation use only generated fictional records, and never use user payouts for training. The demo creates a new database, calls no application provider and requires the normal password flow. Seeded accounts display a synthetic-data badge. No remote assets or telemetry were added. [Demo setup](README.md#launch-the-synthetic-demo)
+The simulation and Shift Planner endpoints do not write financial records. Shift inputs and Ride Decision weights are used for the request and are not saved. Ride Decision uses only the signed-in worker’s saved analysis. The Earnings Health Index uses the same owner and date/platform filters as Dashboard and persists no duplicate data. The Algorithm Lab cache holds only synthetic data and metrics. Training and model evaluation use only generated fictional records, and never use user payouts for training. The demo creates a new database, calls no application provider and requires the normal password flow. Seeded accounts display a synthetic-data badge. No remote assets or telemetry were added. [Demo setup](README.md#launch-the-synthetic-demo)
 
 ## Planned protections and remaining limits
 

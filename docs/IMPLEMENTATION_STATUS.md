@@ -2,12 +2,11 @@
 
 | Area | Status |
 | --- | --- |
-| Ride analysis and completed job | Version 1 and Version 2 results are saved as analyses. An explicit completion creates one job per analysis. History supports payout entry and job deletion. |
-| Dashboard | Received gross and estimated net, expenses, coverage counts, average score, estimated compensation gaps and completed job counts. Includes daily and weekly charts, platform comparison, score distribution, recent analyses and date/platform filters. |
-| Payment anomalies and prediction | Isolation Forest and Linear Regression implementations are available when scikit-learn is installed. This workspace ran the labelled statistical fallbacks. |
-| Simulator | Uses Version 2 for side-by-side scenarios without writing records. |
-| User interface | Responsive shared navigation, locally styled pages, forms, charts and tables. Browser interaction remains unverified in this workspace. |
-| Demo | A fresh synthetic database per launch with regular authentication, visible demo badge and providers disabled. Seed and API smoke passed with test-only identity and hashing stand-ins. |
-| Existing integrations | Account registration, optional RC and screenshot OCR, local vehicle settings, route/weather and AI chat remain. Live provider calls, real OCR and full authenticated integration are unverified in this workspace. |
+| Shift Planner | Read-only dynamic programming optimizer, same-duration baseline, mandatory breaks and conservative daytime/work limits. Uses the existing prediction service. |
+| Ride Decision | Authenticated, owner-scoped score for a saved Version 2 analysis. Editable weights, normalized contributions, explicit missing data, and deterministic explanations. |
+| Algorithm Lab | Shared holdout, measured metrics, confusion matrices and prediction scatter. Statistical baselines verified. Isolation Forest and Linear Regression comparisons are implemented and run when scikit-learn is installed. |
+| Earnings Health Index | Filter-aware dashboard composite based on recorded payout and cost values. Shows observation coverage and suggestions. |
+| Existing workflows | Ride analysis, completed-job save, payout entry, Dashboard, Profile, OCR and provider-disabled flows remain. Actual authentication and ownership were verified in the complete backend suite. |
+| Remaining verification | scikit-learn model runs and isolated browser interaction remain unverified in this workspace. Live provider integration was exercised with mocks. |
 
-No shift optimization, payment allocation, advanced dispute workflow or deployment changes were added. [Final report](FINAL_IMPLEMENTATION_REPORT.md)
+No database schema change, remote service or deployment change was needed for this upgrade. [Results](TEST_RESULTS.md)

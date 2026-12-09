@@ -255,3 +255,32 @@ class APITests(unittest.TestCase):
         self.assertEqual(self.client.get("/api/dashboard", headers=second).json()["completed_count"], 0)
         self.assertEqual(self.client.patch(f"/jobs/{job['id']}/payout", headers=second,
                                            json={"actual_payout": 200}).status_code, 404)
+
+
+    def test_academic_endpoints_are_authenticated_and_owner_scoped(self):
+        owner, _ = self.register(1)
+        stranger, _ = self.register(2)
+        created = self.client.post("/api/rides/analyze", headers=owner, json=RIDE).json()
+        route = f"/api/rides/{created['id']}/decision"
+        self.assertEqual(self.client.post(route, json={}).status_code, 401)
+        self.assertEqual(self.client.post(route, headers=stranger, json={}).status_code, 404)
+        self.assertIsNotNone(self.client.post(route, headers=owner, json={}).json()["score"])
+        self.assertEqual(self.client.get("/api/intelligence/lab").status_code, 401)
+        self.assertEqual(self.client.get("/api/intelligence/lab", headers=owner).json()["evaluation_count"], 500)
+
+        shift = {"start": "09:00", "end": "20:00", "platform": "Uber", "max_work_minutes": 180,
+                 "break_minutes": 45, "fuel_type": "Petrol", "energy_price": 105, "efficiency": 45,
+                 "maintenance_per_km": 1.2, "distance_per_slot": 8}
+        self.assertEqual(self.client.post("/api/intelligence/shift", json=shift).status_code, 401)
+        self.assertEqual(self.client.post("/api/intelligence/shift", headers=owner, json=shift).status_code, 422)
+        shift["break_minutes"] = 30
+        self.assertEqual(self.client.post("/api/intelligence/shift", headers=owner, json=shift).status_code, 200)
+
+        self.client.post(f"/jobs/from-analysis/{created['id']}", headers=owner,
+                         json={"ride_date": date.today().isoformat(), "actual_payout": 125})
+        self.assertEqual(self.client.get("/api/dashboard", headers=owner).json()["earnings_health"]["paid_count"], 1)
+        empty_health = self.client.get("/api/dashboard", headers=stranger).json()["earnings_health"]
+        self.assertEqual(empty_health["job_count"], 0)
+        self.assertIsNone(empty_health["score"])
+        self.network.assert_not_called()
+        self.gemini.assert_not_called()
