@@ -1,6 +1,6 @@
 # VeroPay AI privacy and data handling
 
-Use synthetic accounts, documents, conversations and rides during development and testing. [Project credits](CREDITS.md)
+Use synthetic accounts, documents, conversations and rides during development and testing.
 
 ## Implemented protections
 

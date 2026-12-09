@@ -1,6 +1,6 @@
 # VeroPay AI 2.0 Phase 1A report
 
-Implemented the security, privacy and runtime foundation in the existing React/FastAPI application. The Version 1 fairness formula and original project authorship remain intact. Jobs still feed the Dashboard and History. Saved ride analyses still use the separate rides path. [Original attribution](../CREDITS.md) · [Phase 0 audit](PROJECT_AUDIT.md)
+Implemented the security, privacy and runtime foundation in the existing React/FastAPI application. The Version 1 fairness formula remains intact. Jobs still feed the Dashboard and History. Saved ride analyses still use the separate rides path. [Phase 0 audit](PROJECT_AUDIT.md)
 
 ## Runtime, access and sessions
 

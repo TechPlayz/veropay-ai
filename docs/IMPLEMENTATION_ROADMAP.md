@@ -1,6 +1,6 @@
 # VeroPay AI 2.0 implementation roadmap
 
-This is the proposed follow-on to Phase 0. Extend the existing React pages, FastAPI routers and deterministic engine in place. Decisions below are design proposals. [Original attribution](../CREDITS.md) · [Current architecture](CURRENT_ARCHITECTURE.md) · [Audit findings](PROJECT_AUDIT.md)
+This is the proposed follow-on to Phase 0. Extend the existing React pages, FastAPI routers and deterministic engine in place. Decisions below are design proposals. [Current architecture](CURRENT_ARCHITECTURE.md) · [Audit findings](PROJECT_AUDIT.md)
 
 ## Data model and compatibility
 
@@ -58,4 +58,4 @@ Extend existing Chat using authenticated, narrow read-only data access for job s
 
 ## College demonstration
 
-Demonstrate one synthetic job from offer through assessment, completion and split payment. Show its expected versus received payout, receipt review, dispute draft and dashboard entry. Use the same synthetic dataset for a side-by-side what-if shift, a constrained schedule and an explainable anomaly. Keep provider integrations mocked for reproducibility, disclose synthetic evaluation where results are presented, and preserve the original authorship throughout.
+Demonstrate one synthetic job from offer through assessment, completion and split payment. Show its expected versus received payout, receipt review, dispute draft and dashboard entry. Use the same synthetic dataset for a side-by-side what-if shift, a constrained schedule and an explainable anomaly. Keep provider integrations mocked for reproducibility and disclose synthetic evaluation where results are presented.

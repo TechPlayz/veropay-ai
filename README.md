@@ -6,8 +6,6 @@ VeroPay AI 2.0 helps gig workers compare offers with operating costs, track rece
 
 The React and Vite workspace calls a FastAPI backend that stores owner-scoped analyses and jobs in SQLite. The backend computes fairness estimates, decision scores, dashboard indicators, and shift plans locally. Optional scikit-learn models and statistical baselines use fixed-seed synthetic data. Routing, weather and chat use optional configured providers. EasyOCR requires pre-provisioned local model files.
 
-[Original contributors and project provenance](CREDITS.md)
-
 ## What you can demonstrate
 
 1. **Analyze Ride** compares the original Version 1 estimate with a Version 2 breakdown that includes energy, unpaid pickup, waiting, maintenance, tolls, deductions and a target hourly rate.
